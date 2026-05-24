@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayLens HUD</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07070c; overflow: hidden;
+    font-family: -apple-system, Inter, system-ui, sans-serif; color: #e8e8f0; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+  #status { position: fixed; top: 14px; left: 16px; font-size: 13px; letter-spacing: .08em;
+    text-transform: uppercase; opacity: .75; }
+  #status .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    background: #e0492f; margin-right: 7px; vertical-align: middle; transition: background .3s; }
+  #status.on .dot { background: #39d98a; }
+  #brand { position: fixed; top: 12px; right: 18px; font-weight: 700; letter-spacing: .24em;
+    font-size: 14px; opacity: .85; }
+</style>
+</head>
+<body>
+<div id="status"><span class="dot"></span><span id="statustext">connecting</span></div>
+<div id="brand">PLAYLENS</div>
+<div id="wrap"><canvas id="c"></canvas></div>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const statusEl = document.getElementById('status'), statusText = document.getElementById('statustext');
+let affect = { eng: 0, frust: 0, joy: 0 }, target = { eng: 0, frust: 0, joy: 0 };
+let moments = [], transcript = '', headline = '';
+const KIND_COLOR = { frust_spike: '#e0492f', positive: '#39d98a', disengagement: '#4a90e2',
+  verbal: '#f2a541', bookmark: '#ffffff' };
+
+function fit() {
+  const s = Math.min(window.innerWidth, window.innerHeight);
+  cv.width = s * devicePixelRatio; cv.height = s * devicePixelRatio;
+  cv.style.width = cv.style.height = s + 'px';
+}
+window.addEventListener('resize', fit); fit();
+
+function connect() {
+  const ws = new WebSocket('ws://' + location.host + '/ws');
+  ws.onopen = () => { statusEl.classList.add('on'); statusText.textContent = 'live'; };
+  ws.onclose = () => { statusEl.classList.remove('on'); statusText.textContent = 'reconnecting'; setTimeout(connect, 1000); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'affect') target = { eng: m.eng, frust: m.frust, joy: m.joy };
+    else if (m.type === 'moment') { moments.push(m); headline = m.headline; }
+    else if (m.type === 'transcript') transcript = m.text;
+    else if (m.type === 'export_result') headline = m.ok ? ('Exported ' + m.count + ' issues to Linear') : 'Export failed';
+  };
+}
+connect();
+
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function spoke(cx, cy, R, ang, val, color, label) {
+  const len = R * 0.62 * val + R * 0.07;
+  ctx.lineCap = 'round'; ctx.lineWidth = R * 0.085;
+  ctx.strokeStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 22;
+  ctx.beginPath(); ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = color; ctx.font = `600 ${R * 0.058}px Inter, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label + ' ' + Math.round(val * 100), cx + Math.cos(ang) * R * 0.82, cy + Math.sin(ang) * R * 0.82);
+}
+
+function wrapText(t, x, y, maxW, lh) {
+  if (!t) return;
+  const words = t.split(' '); let line = ''; const lines = [];
+  for (const w of words) {
+    const test = line + w + ' ';
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line.trim()); line = w + ' '; }
+    else line = test;
+  }
+  lines.push(line.trim());
+  const startY = y - (lines.length - 1) * lh / 2;
+  lines.forEach((l, i) => ctx.fillText(l, x, startY + i * lh));
+}
+
+let pulse = 0;
+function draw() {
+  pulse += 0.05;
+  affect.eng = lerp(affect.eng, target.eng, 0.15);
+  affect.frust = lerp(affect.frust, target.frust, 0.15);
+  affect.joy = lerp(affect.joy, target.joy, 0.15);
+
+  const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.42;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.lineWidth = R * 0.012; ctx.strokeStyle = '#23232e';
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,120,200,' + (0.05 + 0.04 * Math.sin(pulse)) + ')';
+  ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.arc(cx, cy, R * 0.985, 0, Math.PI * 2); ctx.stroke();
+
+  spoke(cx, cy, R, -Math.PI / 2, affect.eng, '#39d98a', 'ENG');
+  spoke(cx, cy, R, Math.PI / 6, affect.joy, '#f2c14e', 'JOY');
+  spoke(cx, cy, R, Math.PI * 5 / 6, affect.frust, '#e0492f', 'FRUST');
+
+  ctx.fillStyle = '#0d0d16'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.17, 0, Math.PI * 2); ctx.fill();
+
+  for (const m of moments) {
+    const a = (m.angle_deg * Math.PI / 180) - Math.PI / 2; // 0deg = top, clockwise
+    const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+    const col = KIND_COLOR[m.kind] || '#aaa';
+    ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(x, y, R * 0.032, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  }
+
+  ctx.fillStyle = '#e8e8f0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${R * 0.08}px Inter, sans-serif`;
+  ctx.fillText(moments.length + ' moments', cx, cy - R * 0.03);
+  ctx.font = `400 ${R * 0.046}px Inter, sans-serif`; ctx.fillStyle = '#9a9ab0';
+  wrapText(headline || 'watching the player…', cx, cy + R * 0.06, R * 0.28, R * 0.055);
+
+  ctx.fillStyle = '#c8c8d8'; ctx.font = `400 ${R * 0.05}px Inter, sans-serif`;
+  wrapText(transcript ? '“' + transcript + '”' : '', cx, cy + R * 0.82, R * 1.5, R * 0.06);
+
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>

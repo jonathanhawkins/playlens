@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "playlens-mock",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-lc",
+        "cd /Users/bone/dev/hackathon/hackstorm-2/tuya-open/services && PLAYLENS_MOCK=1 .venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port 8765"
+      ],
+      "port": 8765
+    }
+  ]
+}

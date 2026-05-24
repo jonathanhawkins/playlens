@@ -1,0 +1,28 @@
+# Python
+services/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+services/.env
+*.egg-info/
+
+# Whisper / model caches (large)
+**/.cache/
+models/
+
+# Firmware build artifacts
+firmware/.build/
+firmware/build/
+firmware/dist/
+*.bin
+*.elf
+
+# Node / optional mirror dashboard
+web/node_modules/
+web/.next/
+
+# Large raw video (keep final demo.mp4)
+demo/*.mov
+
+# macOS
+.DS_Store
