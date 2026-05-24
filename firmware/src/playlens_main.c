@@ -22,12 +22,15 @@
 
 static void wifi_connect(void)
 {
+#if defined(ENABLE_LIBLWIP) && (ENABLE_LIBLWIP == 1)
+    TUYA_LwIP_Init();
+#endif
+    netmgr_init(NETCONN_WIFI);
+
     netconn_wifi_info_t wifi;
     memset(&wifi, 0, sizeof(wifi));
     strncpy(wifi.ssid, PLAYLENS_WIFI_SSID, WIFI_SSID_LEN);
     strncpy(wifi.pswd, PLAYLENS_WIFI_PASS, WIFI_PASSWD_LEN);
-
-    netmgr_init(NETCONN_WIFI);
     netmgr_conn_set(NETCONN_WIFI, NETCONN_CMD_SSID_PSWD, &wifi);
     PR_NOTICE("PlayLens: Wi-Fi connecting to \"%s\"", PLAYLENS_WIFI_SSID);
 }
@@ -36,6 +39,13 @@ void user_main(void)
 {
     tal_log_init(TAL_LOG_LEVEL_DEBUG, 4096, (TAL_LOG_OUTPUT_CB)tkl_log_output);
     PR_NOTICE("PlayLens firmware booting");
+
+    /* Core services the network manager depends on: KV store (it persists the AP
+     * record), software timer (reconnect), work queue. Skipping these is what
+     * caused netmgr's "registAP crash" on the first flash. */
+    tal_kv_init(&(tal_kv_cfg_t){.seed = "vmlkasdh93dlvlcy", .key = "dflfuap134ddlduq"});
+    tal_sw_timer_init();
+    tal_workq_init();
 
     board_register_hardware();
     lv_vendor_init(DISPLAY_NAME);
@@ -76,7 +86,7 @@ void tuya_app_main(void)
 {
     THREAD_CFG_T thrd_param;
     memset(&thrd_param, 0, sizeof(THREAD_CFG_T));
-    thrd_param.stackDepth = 1024 * 6;
+    thrd_param.stackDepth = 1024 * 8;
     thrd_param.priority = THREAD_PRIO_1;
     thrd_param.thrdname = "playlens_main";
     tal_thread_create_and_start(&ty_app_thread, NULL, NULL, tuya_app_thread, NULL, &thrd_param);
