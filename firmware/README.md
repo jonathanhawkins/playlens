@@ -22,7 +22,8 @@ mirror uses — the laptop serves both off one event bus.
 # one-time: SDK + toolchain (see repo README / PRD §13.3)
 cd ~/TuyaOpen && source export.sh
 
-# edit Wi-Fi + laptop IP/port FIRST
+# create your local config (gitignored) + edit Wi-Fi + laptop IP/port FIRST
+cp <repo>/firmware/include/playlens_config.h.example <repo>/firmware/include/playlens_config.h
 $EDITOR <repo>/firmware/include/playlens_config.h
 #   PLAYLENS_WIFI_SSID / PLAYLENS_WIFI_PASS
 #   PLAYLENS_LAPTOP_IP   <- `ipconfig getifaddr en0` on the Mac

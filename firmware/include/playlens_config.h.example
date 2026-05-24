@@ -1,10 +1,11 @@
-/* PlayLens firmware build-time config — EDIT THESE, then rebuild + reflash.
- * Don't fight device pairing during a hackathon: #define and recompile. */
+/* PlayLens firmware build-time config.
+ * Copy to playlens_config.h and edit. playlens_config.h is gitignored so your
+ * real Wi-Fi password never lands in git. */
 #ifndef PLAYLENS_CONFIG_H
 #define PLAYLENS_CONFIG_H
 
-#define PLAYLENS_WIFI_SSID    "HackStorm-Wifi"
-#define PLAYLENS_WIFI_PASS    "changeme"
+#define PLAYLENS_WIFI_SSID    "your-ssid"
+#define PLAYLENS_WIFI_PASS    "your-password"
 
 /* Mac's IP on the venue network: `ipconfig getifaddr en0`.
  * Port is the laptop service TCP_PORT (raw JSON-lines transport for the board). */

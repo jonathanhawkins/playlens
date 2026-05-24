@@ -17,6 +17,9 @@ firmware/dist/
 *.bin
 *.elf
 
+# Local Wi-Fi/IP config — contains the password. Copy from playlens_config.h.example
+firmware/include/playlens_config.h
+
 # Node / optional mirror dashboard
 web/node_modules/
 web/.next/
