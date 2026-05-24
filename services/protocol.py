@@ -1,6 +1,7 @@
 """Builders for the laptop<->Tuya JSON WebSocket protocol (see PRD 6.1)."""
 from __future__ import annotations
 
+import control
 from state import Affect, Moment, SessionState
 
 
@@ -39,10 +40,15 @@ def status_msg(mode: str, exporting: bool = False) -> dict:
     return {"type": "status", "mode": mode, "exporting": exporting}
 
 
+def control_msg(running: bool) -> dict:
+    return {"type": "control", "running": running}
+
+
 def snapshot_msgs(state: SessionState) -> list[dict]:
     """Everything a freshly-connected client needs to render the current view."""
     msgs: list[dict] = [affect_msg(state.affect)]
     msgs.extend(moment_msg(m) for m in state.moments)
     if state.transcript_lines:
         msgs.append(transcript_msg(state.transcript_lines[-1]))
+    msgs.append(control_msg(control.is_running()))
     return msgs

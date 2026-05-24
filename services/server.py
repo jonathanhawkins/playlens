@@ -15,6 +15,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
 
 import config
+import control
 import protocol
 from aggregator import Aggregator
 from bus import Bus
@@ -72,6 +73,14 @@ async def index():
     return HTMLResponse("<h1>PlayLens</h1><p>web/mirror.html not found</p>")
 
 
+@app.get("/deck")
+async def deck():
+    f = WEB_DIR / "deck.html"
+    if f.exists():
+        return FileResponse(f)
+    return HTMLResponse("<h1>deck.html not found</h1>")
+
+
 @app.get("/healthz")
 async def healthz():
     return {
@@ -87,6 +96,19 @@ async def test_linear():
     from linear_export import create_test_issue
 
     return await create_test_issue()
+
+
+@app.post("/control/{action}")
+async def control_action(action: str):
+    """action: start | stop | toggle — gates the capture feed (the Claude calls)."""
+    if action in ("start", "on"):
+        control.set_running(True)
+    elif action in ("stop", "off"):
+        control.set_running(False)
+    elif action == "toggle":
+        control.set_running(not control.is_running())
+    bus.publish(protocol.control_msg(control.is_running()))
+    return {"running": control.is_running()}
 
 
 async def _run_export() -> None:

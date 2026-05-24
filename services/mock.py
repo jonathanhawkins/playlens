@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import asyncio
 import random
+import time
 
+import control
 import protocol
 from aggregator import Aggregator
 from bus import Bus
@@ -46,6 +48,11 @@ async def run_mock(state: SessionState, agg: Aggregator, bus: Bus) -> None:
     eng, frust, joy = teng, tfrust, tjoy
 
     while True:
+        if not control.is_running():
+            state.start = time.time()  # hold the demo timeline at t=0 until Start
+            idx = 0                     # replay the scripted beats on each Start
+            await asyncio.sleep(0.1)
+            continue
         t = state.now_ms() / 1000.0
         while idx < len(TIMELINE) and t >= TIMELINE[idx][0]:
             _, teng, tfrust, tjoy, line = TIMELINE[idx]

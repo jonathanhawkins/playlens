@@ -7,20 +7,36 @@
 <style>
   html, body { margin: 0; height: 100%; background: #07070c; overflow: hidden;
     font-family: -apple-system, Inter, system-ui, sans-serif; color: #e8e8f0; }
-  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding-top: 52px; box-sizing: border-box; }
   canvas { display: block; }
-  #status { position: fixed; top: 14px; left: 16px; font-size: 13px; letter-spacing: .08em;
-    text-transform: uppercase; opacity: .75; }
-  #status .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%;
-    background: #e0492f; margin-right: 7px; vertical-align: middle; transition: background .3s; }
-  #status.on .dot { background: #39d98a; }
-  #brand { position: fixed; top: 12px; right: 18px; font-weight: 700; letter-spacing: .24em;
-    font-size: 14px; opacity: .85; }
+  #topbar { position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 22px;
+    background: rgba(13, 13, 22, 0.82); border-bottom: 1px solid #1c1c28; backdrop-filter: blur(8px); }
+  #topbar .brand { display: flex; align-items: baseline; gap: 14px; }
+  #topbar .mark { font-weight: 700; letter-spacing: .24em; font-size: 16px; color: #e8e8f0; }
+  #topbar .tag { font-size: 12px; color: #6b6b80; }
+  #status { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #9a9ab0;
+    display: flex; align-items: center; gap: 8px; }
+  #status .dot { width: 9px; height: 9px; border-radius: 50%; background: #e0492f; transition: background .3s; }
+  #status.on .dot { background: #39d98a; box-shadow: 0 0 8px #39d98a; }
+  #topbar .right { display: flex; align-items: center; gap: 16px; }
+  #ctl { font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .04em; cursor: pointer;
+    padding: 7px 16px; border-radius: 999px; border: 1px solid #2a6b4a; background: #112a1e; color: #39d98a;
+    transition: filter .2s, background .2s, border-color .2s, color .2s; }
+  #ctl:hover { filter: brightness(1.25); }
+  #ctl.running { border-color: #6b2a2a; background: #2a1414; color: #e0492f; }
+  @media (max-width: 540px) { #topbar .tag { display: none; } }
 </style>
 </head>
 <body>
-<div id="status"><span class="dot"></span><span id="statustext">connecting</span></div>
-<div id="brand">PLAYLENS</div>
+<header id="topbar">
+  <div class="brand"><span class="mark">PLAYLENS</span><span class="tag">The heads-up display for game design</span></div>
+  <div class="right">
+    <button id="ctl">▶ Start</button>
+    <div id="status"><span class="dot"></span><span id="statustext">connecting</span></div>
+  </div>
+</header>
 <div id="wrap"><canvas id="c"></canvas></div>
 <script>
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -31,24 +47,38 @@ const KIND_COLOR = { frust_spike: '#e0492f', positive: '#39d98a', disengagement:
   verbal: '#f2a541', bookmark: '#ffffff' };
 
 function fit() {
-  const s = Math.min(window.innerWidth, window.innerHeight);
+  const s = Math.min(window.innerWidth, window.innerHeight - 52);  // leave room for the header bar
   cv.width = s * devicePixelRatio; cv.height = s * devicePixelRatio;
   cv.style.width = cv.style.height = s + 'px';
 }
 window.addEventListener('resize', fit); fit();
 
+let running = false, connected = false;
+const ctl = document.getElementById('ctl');
+function updateUI() {
+  ctl.textContent = running ? '⏸ Stop' : '▶ Start';
+  ctl.classList.toggle('running', running);
+  statusEl.classList.toggle('on', connected && running);
+  statusText.textContent = !connected ? 'reconnecting' : (running ? 'live' : 'paused');
+}
+ctl.addEventListener('click', () => {
+  fetch('/control/' + (running ? 'stop' : 'start'), { method: 'POST' }).catch(() => {});
+});
+
 function connect() {
   const ws = new WebSocket('ws://' + location.host + '/ws');
-  ws.onopen = () => { statusEl.classList.add('on'); statusText.textContent = 'live'; };
-  ws.onclose = () => { statusEl.classList.remove('on'); statusText.textContent = 'reconnecting'; setTimeout(connect, 1000); };
+  ws.onopen = () => { connected = true; updateUI(); };
+  ws.onclose = () => { connected = false; updateUI(); setTimeout(connect, 1000); };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.type === 'affect') target = { eng: m.eng, frust: m.frust, joy: m.joy };
     else if (m.type === 'moment') { moments.push(m); headline = m.headline; }
     else if (m.type === 'transcript') transcript = m.text;
+    else if (m.type === 'control') { running = m.running; updateUI(); }
     else if (m.type === 'export_result') headline = m.ok ? ('Exported ' + m.count + ' issues to Linear') : 'Export failed';
   };
 }
+updateUI();
 connect();
 
 const lerp = (a, b, t) => a + (b - a) * t;

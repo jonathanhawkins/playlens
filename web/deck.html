@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayLens — Pitch</title>
+<style>
+  :root{ --bg:#07070c; --fg:#e8e8f0; --dim:#9a9ab0; --faint:#5b5b70;
+    --eng:#39d98a; --frust:#e0492f; --joy:#f2c14e; --blue:#4a90e2; --panel:#0e0e16; --line:#1c1c28; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; background:var(--bg); color:var(--fg); overflow:hidden;
+    font-family:-apple-system,Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  .slide{ position:fixed; inset:0; display:none; flex-direction:column; justify-content:center;
+    padding:9vh 9vw; }
+  .slide.active{ display:flex; animation:fade .35s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none} }
+  .kicker{ color:var(--dim); letter-spacing:.18em; text-transform:uppercase; font-size:clamp(11px,1.3vw,15px); margin-bottom:2.2vh; }
+  h1{ font-size:clamp(40px,9vw,128px); margin:0; font-weight:800; letter-spacing:.02em; line-height:.98; }
+  h2{ font-size:clamp(28px,5.2vw,64px); margin:0 0 2.5vh; font-weight:750; line-height:1.05; max-width:18ch; }
+  p,li{ font-size:clamp(17px,2.4vw,30px); color:var(--dim); line-height:1.45; margin:.6vh 0; max-width:30ch; }
+  strong{ color:var(--fg); font-weight:650; }
+  .lead{ color:var(--fg); }
+  .chips{ display:flex; flex-wrap:wrap; gap:10px 14px; margin-top:3vh; }
+  .chip{ border:1px solid var(--line); border-radius:999px; padding:8px 16px; font-size:clamp(12px,1.5vw,18px);
+    color:var(--dim); }
+  .chip b{ color:var(--fg); font-weight:600; }
+  ul{ margin:1vh 0 0; padding:0; list-style:none; }
+  li{ padding-left:1.4em; position:relative; }
+  li::before{ content:""; position:absolute; left:0; top:.7em; width:8px; height:8px; border-radius:50%; background:var(--eng); }
+  li.f::before{ background:var(--frust); } li.j::before{ background:var(--joy); } li.b::before{ background:var(--blue); }
+  .flow{ display:flex; align-items:stretch; gap:14px; flex-wrap:wrap; margin-top:2vh; }
+  .box{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; flex:1; min-width:200px; }
+  .box .h{ color:var(--fg); font-weight:650; font-size:clamp(15px,1.8vw,22px); margin-bottom:6px; }
+  .box .s{ color:var(--dim); font-size:clamp(13px,1.5vw,18px); line-height:1.4; }
+  .arrow{ align-self:center; color:var(--faint); font-size:28px; }
+  .big{ font-size:clamp(30px,6vw,80px); color:var(--fg); font-weight:800; line-height:1.04; }
+  .cite{ color:var(--faint); font-size:clamp(13px,1.6vw,19px); margin-top:3.5vh; font-style:italic; }
+  .accent-eng{color:var(--eng)} .accent-frust{color:var(--frust)} .accent-joy{color:var(--joy)}
+  /* chrome */
+  #brand{ position:fixed; top:24px; left:34px; font-weight:700; letter-spacing:.24em; font-size:14px; color:var(--fg); opacity:.9; z-index:5; }
+  #count{ position:fixed; bottom:22px; right:30px; color:var(--faint); font-size:13px; letter-spacing:.05em; z-index:5; }
+  #hint{ position:fixed; bottom:22px; left:34px; color:var(--faint); font-size:12px; z-index:5; }
+  #bar{ position:fixed; top:0; left:0; height:3px; background:linear-gradient(90deg,var(--eng),var(--joy),var(--frust)); transition:width .35s ease; z-index:6; }
+  /* title spokes motif */
+  .spokes{ display:flex; gap:10px; margin-top:4vh; }
+  .spokes i{ display:block; width:54px; height:8px; border-radius:6px; }
+  #pdf{ position:fixed; top:20px; right:28px; z-index:6; cursor:pointer; font:inherit; font-size:12px;
+    letter-spacing:.08em; color:var(--dim); background:rgba(255,255,255,.04); border:1px solid var(--line);
+    border-radius:8px; padding:7px 12px; }
+  #pdf:hover{ color:var(--fg); }
+  /* PDF export — render every slide as its own page, backgrounds intact */
+  @media print {
+    @page { size: landscape; margin: 0; }
+    html, body { background:#07070c !important; height:auto !important; overflow:visible !important;
+      -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #brand, #count, #hint, #bar, #pdf { display:none !important; }
+    .slide { display:flex !important; position:static !important; inset:auto !important;
+      width:100% !important; min-height:100vh; padding:8vh 9vw;
+      page-break-before:always; break-before:page; page-break-inside:avoid; animation:none !important; }
+    .slide:first-of-type { page-break-before:avoid; break-before:auto; }
+  }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="brand">PLAYLENS</div>
+<button id="pdf" onclick="window.print()" title="Export to PDF (or ⌘P → Save as PDF)">⤓ PDF</button>
+
+<!-- 1 — Title -->
+<section class="slide active">
+  <div class="kicker">HackStorm 2.0 · AIoT Track</div>
+  <h1>PlayLens</h1>
+  <p class="lead" style="font-size:clamp(20px,3vw,38px);max-width:24ch;margin-top:2.5vh;">The heads-up display for game design.</p>
+  <div class="chips">
+    <span class="chip"><b>Eyes</b> on the player</span>
+    <span class="chip"><b>Affect</b> on the device</span>
+    <span class="chip"><b>Tickets</b> on a touch</span>
+  </div>
+  <div class="spokes"><i style="background:var(--eng)"></i><i style="background:var(--joy)"></i><i style="background:var(--frust)"></i></div>
+</section>
+
+<!-- 2 — Problem -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>Every studio runs playtests. By hand.</h2>
+  <p>The designer sits behind one-way glass and <strong>stares at a notepad instead of the player.</strong></p>
+  <p>Then: watch hours of footage → scribble notes → file tickets. A <strong>$1B+ annual tax</strong> on the industry.</p>
+  <p class="cite">"I shipped God of War 1, 2 &amp; 3 as lead level designer. I've lived this loop for 20 years."</p>
+</section>
+
+<!-- 3 — Product -->
+<section class="slide">
+  <div class="kicker">The product</div>
+  <h2>PlayLens watches the player so you don't have to.</h2>
+  <p class="lead">The laptop is the sensor. A Tuya device on your desk is the HUD.</p>
+  <ul>
+    <li>Live <span class="accent-eng">affect</span> — engagement, <span class="accent-frust">frustration</span>, <span class="accent-joy">joy</span></li>
+    <li class="b">A timeline of <strong>moments</strong> around the ring</li>
+    <li class="j">One-touch <strong>export</strong> to Linear / Jira</li>
+  </ul>
+</section>
+
+<!-- 4 — How it works -->
+<section class="slide">
+  <div class="kicker">How it works — real, end-to-end, no mocks</div>
+  <h2>Webcam in. Tickets out.</h2>
+  <div class="flow">
+    <div class="box"><div class="h">MacBook · the sensor</div><div class="s">Webcam + mic → Whisper transcription + Claude vision → {eng, frust, joy} + moment detection</div></div>
+    <div class="arrow">→</div>
+    <div class="box"><div class="h">Wi-Fi · JSON</div><div class="s">Affect &amp; moments stream to the device; touch events stream back</div></div>
+    <div class="arrow">→</div>
+    <div class="box"><div class="h">Tuya T5 · the HUD</div><div class="s">LVGL radial UI: affect spokes, moment dots, transcript. Tap = bookmark, long-press = export</div></div>
+  </div>
+  <p class="cite">Running live on real hardware — Claude reads the face on-camera in ~2 seconds.</p>
+</section>
+
+<!-- 5 — Payoff -->
+<section class="slide">
+  <div class="kicker">The payoff</div>
+  <div class="big">Six moments.<br><span class="accent-joy">Twelve seconds.</span></div>
+  <p style="margin-top:3vh;">Every one of them would have been a <strong>90-minute footage review</strong> in a normal playtest.</p>
+  <p>Long-press the device → timestamped, categorized <strong>tickets land in Linear</strong>. We just saved this studio a workday.</p>
+</section>
+
+<!-- 6 — Why it wins -->
+<section class="slide">
+  <div class="kicker">Why this wins</div>
+  <h2>The same wedge, a second time.</h2>
+  <p><strong>Aligned Tools</strong> turned <em>meetings</em> into tickets.</p>
+  <p><strong>PlayLens</strong> turns <em>playtests</em> into tickets.</p>
+  <p class="lead">Human–agent interaction is the new front-end of every workflow — and every game studio on earth runs playtests.</p>
+</section>
+
+<!-- 7 — Vision / close -->
+<section class="slide">
+  <div class="kicker">Vision</div>
+  <h2>Built in 48 hours. On real hardware.</h2>
+  <ul>
+    <li>Ships as a <strong>playtest mode</strong> for Aligned Tools</li>
+    <li class="j">Opens up as a <strong>"playtest" skill</strong> — works with any agent stack</li>
+    <li class="b">Proof point: a working physical-AI product, built end-to-end</li>
+  </ul>
+  <div class="big" style="margin-top:5vh;font-size:clamp(24px,4.4vw,56px);">Eyes on the player. Affect on the device.<br>Tickets on a touch.</div>
+</section>
+
+<div id="count"></div>
+<div id="hint">← / → · space</div>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const countEl = document.getElementById('count'), barEl = document.getElementById('bar');
+  let i = 0;
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    countEl.textContent = (i + 1) + ' / ' + slides.length;
+    barEl.style.width = ((i + 1) / slides.length * 100) + '%';
+  }
+  addEventListener('keydown', e => {
+    if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { show(i + 1); e.preventDefault(); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { show(i - 1); }
+    else if (e.key === 'Home') { show(0); } else if (e.key === 'End') { show(slides.length - 1); }
+    else if (e.key === 'f' && document.fullscreenElement === null) { document.documentElement.requestFullscreen(); }
+  });
+  addEventListener('click', e => { if (e.target.closest('#pdf')) return; show(i + (e.clientX > innerWidth * 0.25 ? 1 : -1)); });
+  show(0);
+</script>
+</body>
+</html>

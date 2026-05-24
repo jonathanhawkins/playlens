@@ -9,12 +9,13 @@ from __future__ import annotations
 import asyncio
 
 import config
+import control
 import protocol
 from aggregator import Aggregator
 from bus import Bus
 from state import Affect, SessionState
 
-AFFECT_PERIOD = 3.0
+AFFECT_PERIOD = 1.0
 TRANSCRIBE_PERIOD = 3.0
 MIN_AUDIO_SEC = 0.8
 
@@ -43,6 +44,8 @@ async def start_pipeline(state: SessionState, agg: Aggregator, bus: Bus,
     async def affect_loop() -> None:
         while True:
             await asyncio.sleep(AFFECT_PERIOD)
+            if not control.is_running():
+                continue  # paused — skip the Claude call (no credits)
             jpeg = cam.mosaic_jpeg()
             if not jpeg:
                 continue
@@ -65,6 +68,9 @@ async def start_pipeline(state: SessionState, agg: Aggregator, bus: Bus,
         stt = await loop.run_in_executor(None, Transcriber)  # load model off-loop
         while True:
             await asyncio.sleep(TRANSCRIBE_PERIOD)
+            if not control.is_running():
+                mic.take()  # drain & discard so resume doesn't process a backlog
+                continue
             audio = mic.take()
             if audio.size < int(16_000 * MIN_AUDIO_SEC):
                 continue
