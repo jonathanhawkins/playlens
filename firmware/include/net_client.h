@@ -5,8 +5,13 @@
 #include "tuya_cloud_types.h"
 
 /* Spawn the background thread: waits for Wi-Fi, connects to the laptop,
- * reads newline-delimited JSON, dispatches to the UI, and auto-reconnects. */
+ * reads newline-delimited JSON into shared state, and auto-reconnects. */
 void net_client_start(void);
+
+/* Render the latest received state into the UI. MUST be called from the LVGL
+ * task (an lv_timer) — the net thread never touches LVGL, so the socket always
+ * drains fast and the lwip receive queue never backs up. */
+void net_client_apply_pending(void);
 
 /* Outbound (thread-safe). Appends a trailing newline. */
 OPERATE_RET net_client_send_json(const char *json);

@@ -1,27 +1,21 @@
 /**
  * @file ui_radial.c
- * @brief Round-AMOLED radial HUD (466x466) built with LVGL.
+ * @brief Radial affect HUD built with LVGL, sized at runtime to the panel.
  *
- * Three affect spokes from the center (eng/joy/frust), moment dots on the
+ * Three affect spokes from the center (eng/joy/frust), moment dots on a
  * perimeter ring, a center moment count + headline, a bottom transcript line,
- * and a hidden export-confirm overlay. Integer trig (lv_trigo_sin) avoids libm.
+ * and a hidden export-confirm overlay. Geometry derives from the active screen
+ * resolution, so it fits the 3.5" 320x480 LCD (or any panel). Integer trig
+ * (lv_trigo_sin) avoids libm.
  *
  * NOTE: fonts use LV_FONT_DEFAULT to guarantee linking. If the board config
- * enables larger Montserrat fonts, bump the key labels for the projector.
+ * enables larger Montserrat fonts, bump the key labels for readability.
  */
 #include <string.h>
 
 #include "lvgl.h"
 #include "ui_radial.h"
 #include "net_client.h"
-
-#define DISP_W 466
-#define DISP_H 466
-#define CX (DISP_W / 2)
-#define CY (DISP_H / 2)
-#define RING_R 205
-#define SPOKE_MAX 150
-#define DOT_R 9
 
 #define COL_BG    lv_color_hex(0x07070c)
 #define COL_RING  lv_color_hex(0x23232e)
@@ -32,8 +26,10 @@
 #define COL_DIM   lv_color_hex(0x9a9ab0)
 
 static playlens_ui_t s_ui;
-/* LVGL v9: line points are lv_point_precise_t */
 static lv_point_precise_t s_eng_pts[2], s_frust_pts[2], s_joy_pts[2];
+
+/* geometry, computed from the panel size in ui_radial_create() */
+static int CX, CY, RING_R, SPOKE_MAX, DOT_R;
 
 static int16_t isin(int deg) { return lv_trigo_sin((int16_t)deg); }
 static int16_t icos(int deg) { return lv_trigo_sin((int16_t)(deg + 90)); }
@@ -50,7 +46,7 @@ static lv_color_t kind_color(const char *kind)
 static lv_obj_t *mk_spoke(lv_obj_t *parent, lv_color_t c, lv_point_precise_t *pts)
 {
     lv_obj_t *ln = lv_line_create(parent);
-    lv_obj_set_style_line_width(ln, 16, 0);
+    lv_obj_set_style_line_width(ln, RING_R / 12 + 3, 0);
     lv_obj_set_style_line_color(ln, c, 0);
     lv_obj_set_style_line_rounded(ln, true, 0);
     lv_obj_set_pos(ln, 0, 0);
@@ -73,7 +69,7 @@ static void set_spoke(lv_obj_t *ln, lv_point_precise_t *pts, int deg, float val)
 {
     if (val < 0) val = 0;
     if (val > 1) val = 1;
-    int len = (int)(20 + val * SPOKE_MAX);
+    int len = RING_R / 8 + (int)(val * SPOKE_MAX);
     pts[0].x = CX;
     pts[0].y = CY;
     pts[1].x = CX + ((int32_t)icos(deg) * len) / LV_TRIGO_SIN_MAX;
@@ -81,11 +77,31 @@ static void set_spoke(lv_obj_t *ln, lv_point_precise_t *pts, int deg, float val)
     lv_line_set_points(ln, pts, 2);
 }
 
+/* Fires on the LVGL task ~10 Hz: render whatever the net thread has buffered. */
+static void net_tick_cb(lv_timer_t *t)
+{
+    (void)t;
+    net_client_apply_pending();
+}
+
 playlens_ui_t *ui_radial_create(void)
 {
     memset(&s_ui, 0, sizeof(s_ui));
     lv_obj_t *scr = lv_scr_act();
     s_ui.screen = scr;
+
+    int W = lv_obj_get_width(scr);
+    int H = lv_obj_get_height(scr);
+    if (W <= 0) W = 320;
+    if (H <= 0) H = 480;
+    CX = W / 2;
+    CY = H / 2;
+    int rad = (W < H ? W : H) / 2;
+    RING_R = rad - 14;
+    SPOKE_MAX = (RING_R * 62) / 100;
+    DOT_R = rad / 22;
+    if (DOT_R < 5) DOT_R = 5;
+    int lblr = (RING_R * 82) / 100;
 
     lv_obj_set_style_bg_color(scr, COL_BG, 0);
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
@@ -102,19 +118,22 @@ playlens_ui_t *ui_radial_create(void)
     lv_obj_clear_flag(ring, LV_OBJ_FLAG_SCROLLABLE);
     s_ui.ring = ring;
 
-    /* affect spokes */
+    /* affect spokes (eng up, joy lower-right, frust lower-left) */
     s_ui.line_eng = mk_spoke(scr, COL_ENG, s_eng_pts);
     s_ui.line_joy = mk_spoke(scr, COL_JOY, s_joy_pts);
     s_ui.line_frust = mk_spoke(scr, COL_FRUST, s_frust_pts);
 
-    /* spoke value labels (eng up, joy lower-right, frust lower-left) */
-    s_ui.lbl_eng = mk_label(scr, COL_ENG, LV_ALIGN_CENTER, 0, -185);
-    s_ui.lbl_joy = mk_label(scr, COL_JOY, LV_ALIGN_CENTER, 130, 95);
-    s_ui.lbl_frust = mk_label(scr, COL_FRUST, LV_ALIGN_CENTER, -130, 95);
+    s_ui.lbl_eng = mk_label(scr, COL_ENG, LV_ALIGN_CENTER, 0, -lblr);
+    s_ui.lbl_joy = mk_label(scr, COL_JOY, LV_ALIGN_CENTER,
+                            ((int32_t)icos(30) * lblr) / LV_TRIGO_SIN_MAX,
+                            ((int32_t)isin(30) * lblr) / LV_TRIGO_SIN_MAX);
+    s_ui.lbl_frust = mk_label(scr, COL_FRUST, LV_ALIGN_CENTER,
+                              ((int32_t)icos(150) * lblr) / LV_TRIGO_SIN_MAX,
+                              ((int32_t)isin(150) * lblr) / LV_TRIGO_SIN_MAX);
 
     /* center hub (tap target) */
     lv_obj_t *hub = lv_obj_create(scr);
-    lv_obj_set_size(hub, 150, 150);
+    lv_obj_set_size(hub, RING_R, RING_R);
     lv_obj_center(hub);
     lv_obj_set_style_radius(hub, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(hub, lv_color_hex(0x0d0d16), 0);
@@ -123,33 +142,33 @@ playlens_ui_t *ui_radial_create(void)
     lv_obj_add_flag(hub, LV_OBJ_FLAG_CLICKABLE);
     s_ui.hub = hub;
 
-    s_ui.lbl_count = mk_label(scr, COL_TEXT, LV_ALIGN_CENTER, 0, -12);
+    s_ui.lbl_count = mk_label(scr, COL_TEXT, LV_ALIGN_CENTER, 0, -(RING_R * 10) / 100);
     lv_label_set_text(s_ui.lbl_count, "0 moments");
 
     s_ui.lbl_headline = lv_label_create(scr);
     lv_obj_set_style_text_color(s_ui.lbl_headline, COL_DIM, 0);
-    lv_obj_set_width(s_ui.lbl_headline, 150);
+    lv_obj_set_width(s_ui.lbl_headline, (RING_R * 130) / 100);
     lv_label_set_long_mode(s_ui.lbl_headline, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_align(s_ui.lbl_headline, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(s_ui.lbl_headline, LV_ALIGN_CENTER, 0, 18);
+    lv_obj_align(s_ui.lbl_headline, LV_ALIGN_CENTER, 0, (RING_R * 14) / 100);
     lv_label_set_text(s_ui.lbl_headline, "watching the player");
 
     /* bottom transcript */
     s_ui.lbl_transcript = lv_label_create(scr);
     lv_obj_set_style_text_color(s_ui.lbl_transcript, COL_TEXT, 0);
-    lv_obj_set_width(s_ui.lbl_transcript, 360);
+    lv_obj_set_width(s_ui.lbl_transcript, (W * 85) / 100);
     lv_label_set_long_mode(s_ui.lbl_transcript, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_align(s_ui.lbl_transcript, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(s_ui.lbl_transcript, LV_ALIGN_BOTTOM_MID, 0, -28);
+    lv_obj_align(s_ui.lbl_transcript, LV_ALIGN_BOTTOM_MID, 0, -(H * 5) / 100);
     lv_label_set_text(s_ui.lbl_transcript, "");
 
     /* status (top) */
-    s_ui.lbl_status = mk_label(scr, COL_DIM, LV_ALIGN_TOP_MID, 0, 18);
+    s_ui.lbl_status = mk_label(scr, COL_DIM, LV_ALIGN_TOP_MID, 0, (H * 3) / 100);
     lv_label_set_text(s_ui.lbl_status, "connecting");
 
     /* export overlay (hidden) */
     lv_obj_t *ov = lv_obj_create(scr);
-    lv_obj_set_size(ov, DISP_W, DISP_H);
+    lv_obj_set_size(ov, W, H);
     lv_obj_center(ov);
     lv_obj_set_style_bg_color(ov, lv_color_hex(0x000000), 0);
     lv_obj_set_style_bg_opa(ov, LV_OPA_70, 0);
@@ -166,6 +185,9 @@ playlens_ui_t *ui_radial_create(void)
     lv_label_set_text(s_ui.lbl_export, "Export to Linear?");
 
     strncpy(s_ui.default_headline, "watching the player", sizeof(s_ui.default_headline) - 1);
+
+    /* Pull network state into the UI on the LVGL task, decoupled from the net thread. */
+    lv_timer_create(net_tick_cb, 100, NULL);
     return &s_ui;
 }
 

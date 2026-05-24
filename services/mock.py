@@ -64,4 +64,4 @@ async def run_mock(state: SessionState, agg: Aggregator, bus: Bus) -> None:
         bus.publish(protocol.affect_msg(a))
         agg.on_affect(a)
 
-        await asyncio.sleep(0.1)  # ~10 fps
+        await asyncio.sleep(0.3)  # ~3 fps — the T5 LCD can't drain 10 fps over TCP without lwip backpressure

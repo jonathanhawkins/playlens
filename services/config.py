@@ -23,9 +23,9 @@ LINEAR_PROJECT_ID = os.getenv("LINEAR_PROJECT_ID", "")
 
 # Network
 HOST = os.getenv("HOST", "0.0.0.0")
-WS_PORT = int(os.getenv("WS_PORT", "8765"))
+WS_PORT = int(os.getenv("WS_PORT", "9765"))
 # Raw TCP newline-JSON port for the Tuya board (its SDK WebSocket client is cloud-locked).
-TCP_PORT = int(os.getenv("TCP_PORT", "8766"))
+TCP_PORT = int(os.getenv("TCP_PORT", "9766"))
 
 # Capture
 WEBCAM_INDEX = int(os.getenv("WEBCAM_INDEX", "0"))
