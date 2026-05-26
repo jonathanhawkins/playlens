@@ -115,7 +115,7 @@ async def _run_export() -> None:
     from linear_export import export_moments
 
     res = await export_moments(state.moments)
-    bus.publish(protocol.export_result_msg(res["ok"], res["count"], res.get("url", "")))
+    bus.publish(protocol.export_result_msg(res["ok"], res["count"], res.get("url", ""), res.get("ids", [])))
 
 
 async def _handle_inbound(msg: dict) -> None:

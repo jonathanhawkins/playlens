@@ -75,7 +75,7 @@ function connect() {
     else if (m.type === 'moment') { moments.push(m); headline = m.headline; }
     else if (m.type === 'transcript') transcript = m.text;
     else if (m.type === 'control') { running = m.running; updateUI(); }
-    else if (m.type === 'export_result') headline = m.ok ? ('Exported ' + m.count + ' issues to Linear') : 'Export failed';
+    else if (m.type === 'export_result') headline = m.ok ? ('Exported ' + m.count + ': ' + ((m.ids && m.ids.length) ? m.ids.join('  ') : 'Linear')) : 'Export failed';
   };
 }
 updateUI();

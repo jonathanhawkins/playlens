@@ -32,8 +32,8 @@ def transcript_msg(text: str) -> dict:
     return {"type": "transcript", "text": text}
 
 
-def export_result_msg(ok: bool, count: int, url: str = "") -> dict:
-    return {"type": "export_result", "ok": ok, "count": count, "url": url}
+def export_result_msg(ok: bool, count: int, url: str = "", ids: list | None = None) -> dict:
+    return {"type": "export_result", "ok": ok, "count": count, "url": url, "ids": ids or []}
 
 
 def status_msg(mode: str, exporting: bool = False) -> dict:
