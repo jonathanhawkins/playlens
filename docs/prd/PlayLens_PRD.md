@@ -242,8 +242,8 @@ hackstorm-2/tuya-open/          # repo root (TuyaOpen SDK lives separately at ~/
 │   └── README.md
 ├── hardware/                   # cradle_v0.scad + README
 ├── web/                        # mirror.html (projector mirror) + deck.html
-├── demo/                       # deck.pdf, screenshots/
-└── docs/prd/                   # this PRD + cradle_v0.scad
+├── demo/                       # deck.pdf
+└── docs/prd/                   # this PRD
 ```
 
 `firmware/include/playlens_config.h` holds the Wi-Fi password and is **gitignored** — only `playlens_config.h.example` is tracked. `services/.env` is gitignored too.
@@ -338,7 +338,7 @@ Config changes need `tos.py clean -f`; a header-only edit needs `touch src/*.c`.
 
 ## 11. 3D-Printed Cradle
 
-A one-piece wedge (`hardware/cradle_v0.scad`, also mirrored in `docs/prd/`) that holds the board at ~75°. Prints flat, no supports, ~35–60 min on a Bambu P2S in PLA.
+A one-piece wedge (`hardware/cradle_v0.scad`) that holds the board at ~75°. Prints flat, no supports, ~35–60 min on a Bambu P2S in PLA.
 
 ```bash
 openscad cradle_v0.scad          # F6 to render → File → Export → STL

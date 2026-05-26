@@ -22,8 +22,8 @@ MacBook (sensor + brain)                         Tuya T5 E1 (designer HUD)
 | `services/` | Python laptop service (FastAPI WebSocket, affect, transcription, moments, Linear) |
 | `firmware/` | TuyaOpen LVGL app for the T5 E1 (WS client + radial UI + touch) |
 | `hardware/` | 3D-printable cradle (`cradle_v0.scad`) |
-| `demo/` | Pitch deck, demo video, screenshots |
-| `docs/prd/` | Product requirements + cradle source |
+| `demo/` | Pitch deck (`deck.pdf`) |
+| `docs/prd/` | Product requirements |
 
 ## Quickstart — laptop service
 
