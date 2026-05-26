@@ -1,6 +1,6 @@
 """PlayLens laptop service: WebSocket hub + REST, feeding the Tuya HUD.
 
-  uvicorn server:app --host 0.0.0.0 --port 8765      (or: python server.py)
+  uvicorn server:app --host 0.0.0.0 --port 9765      (or: python server.py)
 
 Set PLAYLENS_MOCK=1 to run the canned demo feed (no webcam / mic / keys).
 """

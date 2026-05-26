@@ -7,6 +7,21 @@ Laptop watches the player. Tuya sits next to the designer and shows live affect,
 
 ---
 
+> **As-built deltas (read this first).** This PRD is the original plan; a few
+> things changed during the build. The root [`README.md`](../../README.md) and
+> [`firmware/README.md`](../../firmware/README.md) are the source of truth for
+> setup. Key differences from the text below:
+> - **Display:** the physical board is a **3.5" ILI9488 LCD, 320×480**
+>   (`TUYA_T5AI_BOARD` + `EX_MODULE_35565LCD`), **not** the 1.75" round AMOLED
+>   this doc describes. The round-AMOLED config gave a blank screen + touch-I2C
+>   errors on the actual hardware.
+> - **Ports:** browser-mirror WebSocket is **9765**, board raw-TCP is **9766**
+>   (this doc says 8765/8766).
+> - **Board transport:** the board uses **raw TCP newline-JSON** (the SDK's
+>   WebSocket client is cloud-locked); WebSocket is for the browser mirror only.
+
+---
+
 ## 1. TL;DR
 
 The MacBook's webcam and mic watch a player. A laptop-side Python service classifies affect (engagement / frustration / joy), transcribes voice reactions, and stitches the session into a stream of timestamped "moments."

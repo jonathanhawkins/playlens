@@ -4,7 +4,7 @@ Emits a smooth affect random-walk plus a scripted timeline of beats that
 produce good-looking moments. Doubles as the offline backup if venue Wi-Fi or
 the webcam misbehaves during the demo.
 
-Run with:  PLAYLENS_MOCK=1 uvicorn server:app --host 0.0.0.0 --port 8765
+Run with:  PLAYLENS_MOCK=1 uvicorn server:app --host 0.0.0.0 --port 9765
 """
 from __future__ import annotations
 
