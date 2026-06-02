@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayLens — Privacy Policy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#07070c; --card:#0e0e16; --ring:#23232e; --eng:#39d98a; --frust:#e0492f; --joy:#f2c14e;
+    --text:#e8e8f0; --dim:#9a9ab0; --line:#1c1c28; --faint:#6b6b80; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.65 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  a{color:inherit}
+  header{position:sticky;top:0;z-index:10;height:54px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;background:rgba(13,13,22,.72);border-bottom:1px solid var(--line);backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px)}
+  header .brand{display:flex;align-items:baseline;gap:13px;min-width:0}
+  header .home{text-decoration:none;display:inline-flex;align-items:baseline}
+  header .mark{font-weight:700;letter-spacing:.24em;font-size:16px;color:var(--text);transition:color .2s}
+  header .home:hover .mark{color:#fff}
+  header .sub{font-size:12px;color:var(--faint)}
+  header .right{display:flex;align-items:center;gap:12px}
+  a.nav{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-decoration:none;transition:color .2s}
+  a.nav:hover{color:var(--text)}
+  a.cta{font-size:13px;font-weight:600;letter-spacing:.03em;text-decoration:none;padding:8px 16px;border-radius:999px;
+    border:1px solid #2a6b4a;background:#112a1e;color:var(--eng);transition:filter .2s}
+  a.cta:hover{filter:brightness(1.18)}
+  :focus-visible{outline:2px solid var(--eng);outline-offset:2px;border-radius:6px}
+  @media (max-width:620px){ header .sub{display:none} header .right a.nav{display:none} }
+
+  .legal{max-width:720px;margin:0 auto;padding:54px 24px 80px}
+  .legal .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .legal h1{font-size:34px;letter-spacing:-.02em;margin:13px 0 4px;font-weight:700}
+  .legal .updated{color:var(--faint);font-size:13px;margin:0}
+  .legal .intro{color:var(--dim);font-size:16px;margin:20px 0 4px}
+  .legal h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--text);margin:34px 0 11px;font-weight:600}
+  .legal p{color:var(--dim);margin:0 0 12px}
+  .legal ul{color:var(--dim);margin:0 0 12px;padding-left:20px}
+  .legal li{margin:0 0 7px}
+  .legal b{color:var(--text);font-weight:600}
+  .legal a{color:var(--eng);text-decoration:none}
+  .legal a:hover{text-decoration:underline}
+
+  footer{border-top:1px solid var(--line);max-width:720px;margin:0 auto;padding:26px 24px 60px;color:var(--faint);
+    font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  footer .flinks{display:flex;gap:22px}
+  footer a{color:var(--dim);text-decoration:none} footer a:hover{color:var(--text)}
+</style>
+</head>
+<body>
+<script src="/nav.js" data-sub="Privacy Policy"></script>
+
+<main class="legal">
+  <div class="eyebrow">PlayLens</div>
+  <h1>Privacy Policy</h1>
+  <p class="updated">Last updated May 27, 2026</p>
+  <p class="intro">PlayLens reads engagement, frustration, and joy from a webcam and microphone to help teams understand how people respond to an experience. This page explains what it captures and how that information is handled.</p>
+
+  <h2>What PlayLens captures</h2>
+  <ul>
+    <li><b>Camera and microphone</b> — used only while a session is recording.</li>
+    <li><b>Screen capture</b> — if you share a screen, window, or browser tab, that video becomes part of the recording.</li>
+    <li><b>Derived signals</b> — facial-expression and body-pose landmarks, estimates of engagement / frustration / joy, and an optional speech transcript.</li>
+  </ul>
+  <p>Nothing is captured until you press <b>Record</b>, and capture stops when you press <b>Stop</b>.</p>
+
+  <h2>Where processing happens</h2>
+  <ul>
+    <li><b>On your device</b> — face mesh, head pose, and body-pose tracking run in your browser; speech-to-text runs locally on the machine running PlayLens.</li>
+    <li><b>Anthropic Claude</b> — to estimate affect, PlayLens sends periodic still frames and short text snippets to the Anthropic Claude API, governed by <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Anthropic's privacy policy</a>. Your continuous video and audio streams are not sent to any third party.</li>
+  </ul>
+
+  <h2>Storage and retention</h2>
+  <p>Recordings and session data — video, the affect time-series, highlights, and transcript — are stored on the system where you run PlayLens, locally or on your own server. You control retention and can delete any session at any time from the Review page.</p>
+
+  <h2>What PlayLens does not do</h2>
+  <ul>
+    <li>It does not sell your data or share recordings with advertisers.</li>
+    <li>It does not attempt to identify individuals or build facial-recognition profiles.</li>
+    <li>It does not analyze anything while you are not recording.</li>
+  </ul>
+
+  <h2>Recording other people</h2>
+  <p>If you record anyone other than yourself, you are responsible for obtaining their informed consent and for complying with the privacy, biometric, and recording laws that apply to you. These laws vary by region and can be strict.</p>
+
+  <h2>Your choices</h2>
+  <p>You can stop recording at any time, delete saved sessions, and run PlayLens in an offline mode that performs no cloud analysis.</p>
+
+  <h2>Changes</h2>
+  <p>We may update this policy as PlayLens evolves; material changes will be reflected in the "last updated" date above.</p>
+
+  <h2>Contact</h2>
+  <p>For privacy questions, or to request access to or deletion of data, contact the team that operates this PlayLens deployment.</p>
+</main>
+
+<footer>
+  <span>© 2026 PlayLens</span>
+  <nav class="flinks" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+</footer>
+</body>
+</html>

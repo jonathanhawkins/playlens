@@ -34,18 +34,28 @@ uv pip install -r requirements.txt          # or: uv sync
 cp .env.example .env                         # then fill in keys
 ```
 
-**Run the canned demo feed** (no webcam / mic / API keys needed — great for first
-boot, firmware bring-up, and as a live-demo backup):
+**Run live** (real webcam + mic + Claude) — this is the default experience people get:
+
+```bash
+.venv/bin/python tests/cam_check.py          # one-time: approve the macOS camera prompt
+uvicorn server:app --host 0.0.0.0 --port 9765
+```
+
+Capture starts **paused** — no frames go to Claude and nothing is billed until
+someone presses **Start** in the HUD. (The webcam opens at boot so the live
+preview works, but no classification runs while paused.) macOS prompts for
+camera + mic on first use; approve once and the grant persists for that terminal/app.
+
+**See how it decides:** open `http://localhost:9765/debug` — a live camera preview
+with a face-detection box, the exact 2×2 mosaic sent to Claude, and Claude's
+scores + a one-line rationale for *why*. (Affect is Claude vision on the mosaic,
+not landmark tracking — the face box just shows the camera is locked on.)
+
+**Offline backup — canned demo feed** (no webcam / mic / API keys; for firmware
+bring-up or if the venue camera/Wi-Fi misbehaves):
 
 ```bash
 PLAYLENS_MOCK=1 uvicorn server:app --host 0.0.0.0 --port 9765
-```
-
-**Run live** (real webcam + mic + Claude). Grant camera/mic permission first:
-
-```bash
-.venv/bin/python tests/cam_check.py          # approve the macOS camera prompt ONCE
-uvicorn server:app --host 0.0.0.0 --port 9765
 ```
 
 Smoke-test the pipe at any time (server must be running):

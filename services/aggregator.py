@@ -1,12 +1,17 @@
 """Turn the affect + transcript stream into timestamped 'moments' (PRD 6.2).
 
-Heuristics:
-  - engagement < 0.3 sustained 10s  -> disengagement
-  - frustration > 0.7 spike          -> frust_spike (+ last transcript)
-  - joy > 0.7                        -> positive
-  - transcript matches reaction regex-> verbal
-  - manual bookmark from Tuya        -> bookmark (always emitted)
-Moments of the same kind are deduped within a 5s window.
+A "spike" is an ONSET, not a level: a signal must rise clearly above the player's
+own rolling baseline AND be high in absolute terms to fire, and it won't fire again
+until it calms back down (hysteresis). This stops a sustained-high stretch from
+re-flagging every few seconds — it marks the moment things *changed*, and adapts to
+each player (a naturally tense-looking face won't trip it constantly).
+
+  - frustration rises above its baseline (and high) -> frust_spike (+ last transcript)
+  - joy rises above its baseline (and high)          -> positive
+  - engagement < 0.3 sustained 10s                   -> disengagement
+  - transcript matches reaction regex                -> verbal
+  - manual bookmark from Tuya                         -> bookmark (always emitted)
+Same-kind moments are also deduped within a 5s window as a backstop.
 """
 from __future__ import annotations
 
@@ -38,16 +43,18 @@ KIND_HEADLINE = {
     "bookmark": "Designer-flagged",
 }
 
-FRUST_THRESH = 0.70
-JOY_THRESH = 0.70
+# Onset detection per signal: fire when value >= min_abs AND value is at least `rise`
+# above the player's rolling baseline; only re-arm once it falls back to `rearm`. Tunable.
+SPIKE_CFG = {
+    "frust_spike": {"min_abs": 0.55, "rise": 0.18, "rearm": 0.45},
+    "positive":    {"min_abs": 0.55, "rise": 0.18, "rearm": 0.45},
+}
+BASELINE_ALPHA = 0.04          # slow EMA (~25s time constant at 1 Hz) = the player's "normal"
+
 DISENGAGE_THRESH = 0.30
 DISENGAGE_SUSTAIN_MS = 10_000
 DEDUPE_MS = 5_000
-
-
-def _mmss(ts_ms: int) -> str:
-    s = max(0, ts_ms) // 1000
-    return f"{s // 60}:{s % 60:02d}"
+MIN_CONF = 0.35   # below this (or face not visible) a read is treated as "no information"
 
 
 class Aggregator:
@@ -56,12 +63,17 @@ class Aggregator:
         self.bus = bus
         self._last_emit: dict[str, int] = {}
         self._diseng_since: int | None = None
+        self._baseline: dict[str, float] = {}   # rolling "normal" per signal
+        self._armed: dict[str, bool] = {}        # hysteresis: ready to fire?
 
     def on_affect(self, a: Affect) -> None:
-        if a.frust >= FRUST_THRESH:
-            self._emit("frust_spike", a.ts, self.state.recent_transcript(2))
-        if a.joy >= JOY_THRESH:
-            self._emit("positive", a.ts, self.state.recent_transcript(2))
+        # An unreliable read (face occluded/turned away, or low confidence) carries no
+        # information — don't fire spikes, don't accumulate disengagement, and don't let
+        # it poison the rolling baselines. Just hold and wait for a clean frame.
+        if not a.face_visible or a.conf < MIN_CONF:
+            return
+        self._onset("frust_spike", a, a.frust)
+        self._onset("positive", a, a.joy)
         if a.eng < DISENGAGE_THRESH:
             if self._diseng_since is None:
                 self._diseng_since = a.ts
@@ -70,6 +82,19 @@ class Aggregator:
                 self._diseng_since = None
         else:
             self._diseng_since = None
+
+    def _onset(self, kind: str, a: Affect, value: float) -> None:
+        """Fire `kind` on a clear rise above the signal's rolling baseline, with hysteresis."""
+        cfg = SPIKE_CFG[kind]
+        base = self._baseline.get(kind, value)        # seed with the first sample
+        armed = self._armed.get(kind, True)
+        rose = value >= cfg["min_abs"] and (value - base) >= cfg["rise"]
+        if armed and rose:
+            self._emit(kind, a.ts, self.state.recent_transcript(2))
+            self._armed[kind] = False                  # one moment per episode
+        elif value <= cfg["rearm"]:
+            self._armed[kind] = True                   # calmed back down — ready for the next
+        self._baseline[kind] = base + BASELINE_ALPHA * (value - base)
 
     def on_transcript(self, text: str) -> None:
         if VERBAL_RE.search(text):
@@ -88,7 +113,7 @@ class Aggregator:
             id=self.state.next_moment_id(),
             kind=kind,
             angle_deg=self.state.angle_for(ts_ms),
-            headline=f"{KIND_HEADLINE[kind]} at {_mmss(ts_ms)}",
+            headline=KIND_HEADLINE[kind],   # time is shown alongside (recording-relative); not baked in
             transcript=transcript.strip(),
             ts=ts_ms,
             category=KIND_CATEGORY[kind],

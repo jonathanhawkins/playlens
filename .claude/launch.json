@@ -2,11 +2,20 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "playlens-mock",
+      "name": "playlens-live",
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-lc",
-        "cd \"$(git rev-parse --show-toplevel)\"/services && PLAYLENS_MOCK=1 .venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port 9765"
+        "cd \"$(git rev-parse --show-toplevel)\"/services && .venv/bin/python -m uvicorn server:app --host 0.0.0.0 --port 9765"
+      ],
+      "port": 9765
+    },
+    {
+      "name": "playlens-mock (offline backup)",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-lc",
+        "cd \"$(git rev-parse --show-toplevel)\"/services && PLAYLENS_MOCK=1 .venv/bin/python -m uvicorn server:app --host 0.0.0.0 --port 9765"
       ],
       "port": 9765
     }

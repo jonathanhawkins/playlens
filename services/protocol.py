@@ -5,14 +5,45 @@ import control
 from state import Affect, Moment, SessionState
 
 
-def affect_msg(a: Affect) -> dict:
+def _r3(d: dict | None) -> dict | None:
+    """Round any float in a (possibly nested) dict to 3dp so the persisted feature
+    vector stays compact. Lists/strings/bools pass through untouched."""
+    if not isinstance(d, dict):
+        return d
+    out: dict = {}
+    for k, v in d.items():
+        if isinstance(v, float):
+            out[k] = round(v, 3)
+        elif isinstance(v, dict):
+            out[k] = _r3(v)
+        else:
+            out[k] = v
+    return out
+
+
+def feat_block(a: Affect, signals: dict | None, prosody: dict | None) -> dict:
+    """The exact feature context the Claude 'teacher' saw for this read — persisted per
+    sample so each becomes a training row (features -> teacher score -> player gold).
+    `signals`/`prosody` may be None when the browser feed / mic is stale."""
     return {
+        "conf": round(a.conf, 3),
+        "face_visible": a.face_visible,
+        "signals": _r3(signals),
+        "prosody": _r3(prosody),
+    }
+
+
+def affect_msg(a: Affect, feat: dict | None = None) -> dict:
+    msg = {
         "type": "affect",
         "eng": round(a.eng, 3),
         "frust": round(a.frust, 3),
         "joy": round(a.joy, 3),
         "ts": a.ts,
     }
+    if feat:
+        msg["feat"] = feat  # only on the live publish; snapshot_msgs omits it
+    return msg
 
 
 def moment_msg(m: Moment) -> dict:

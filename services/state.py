@@ -16,6 +16,8 @@ class Affect:
     frust: float = 0.0
     joy: float = 0.0
     ts: int = 0  # ms since session start
+    conf: float = 1.0          # Claude's read confidence (0-1); low = down-weight
+    face_visible: bool = True  # False when the face is turned away / occluded / out of frame
 
 
 @dataclass

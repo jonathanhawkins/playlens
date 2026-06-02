@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayLens · survey</title>
+<style>
+  :root{ --bg:#07070c; --card:#0e0e16; --ring:#23232e; --eng:#39d98a; --frust:#e0492f; --joy:#f2c14e; --blue:#4a90e2;
+    --text:#e8e8f0; --dim:#9a9ab0; --line:#1c1c28; --faint:#6b6b80; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  a{color:inherit}
+
+  header{position:sticky;top:0;z-index:10;height:52px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 22px;background:rgba(13,13,22,.82);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+  header .brand{display:flex;align-items:baseline;gap:13px;min-width:0}
+  header .mark{font-weight:700;letter-spacing:.24em;font-size:16px;color:var(--text)}
+  header .sub{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header .home{text-decoration:none;display:inline-flex;align-items:baseline}
+  header .home:hover .mark{color:#fff}
+  @media (max-width:680px){ header .sub{display:none} }
+
+  .wrap{max-width:720px;margin:0 auto;padding:28px 22px 40px}
+  .card{background:var(--card);border:1px solid var(--ring);border-radius:14px;padding:22px 24px}
+  .stitle{font-size:24px;font-weight:600;letter-spacing:-.01em;margin:0 0 6px}
+  .sdesc{color:var(--dim);margin:0 0 6px}
+  .slinked{font-size:12px;color:var(--faint);margin:0}
+
+  .field{display:flex;flex-direction:column;gap:6px;margin:18px 0 4px}
+  .field label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .field input{background:#0a0a12;border:1px solid var(--ring);border-radius:9px;padding:10px 12px;color:var(--text);font:inherit}
+  .field input:focus{outline:none;border-color:#3a3a52}
+
+  .qblock{padding:18px 0;border-bottom:1px solid var(--line)}
+  .qblock:last-of-type{border-bottom:none}
+  .qblock.missing{background:rgba(224,73,47,.06);border-radius:10px;padding:16px 14px;border-bottom:1px solid transparent}
+  .qq{font-size:15px;font-weight:600;margin-bottom:11px;line-height:1.45}
+  .qblock.missing .qq{color:#f08a78}
+  .req{color:var(--frust);margin-left:4px}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .segbtn{min-width:44px;padding:10px 15px;border-radius:10px;border:1px solid var(--ring);background:#0a0a12;color:var(--dim);
+    cursor:pointer;font:inherit;font-weight:600;letter-spacing:.01em;transition:color .15s,border-color .15s,background .15s}
+  .segbtn:hover{border-color:#4a4a60;color:var(--text)}
+  .segbtn.sel{background:#112a1e;border-color:#2a6b4a;color:var(--eng)}
+  .seg.nps .segbtn{min-width:36px;padding:9px 11px}
+  .scale{font-size:12px;color:var(--faint);margin-top:9px}
+  .tinput{width:100%;background:#0a0a12;border:1px solid var(--ring);border-radius:9px;padding:10px 12px;color:var(--text);font:inherit;resize:vertical}
+  .tinput:focus{outline:none;border-color:#3a3a52}
+
+  .formfoot{margin-top:24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  button.primary{font:inherit;font-size:15px;font-weight:600;letter-spacing:.02em;cursor:pointer;padding:13px 26px;border-radius:999px;
+    border:1px solid #2a6b4a;background:#112a1e;color:var(--eng);transition:filter .2s}
+  button.primary:hover{filter:brightness(1.2)}
+  button:disabled{opacity:.42;cursor:not-allowed;filter:none}
+  #formMsg{color:var(--frust);font-size:13px}
+
+  /* loader (no survey yet) */
+  .loader{text-align:center;padding:30px 20px}
+  .loader h2{font-size:18px;font-weight:600;margin:0 0 8px}
+  .loader p{color:var(--dim);margin:0 auto 18px;max-width:46ch}
+  input[type=file]{color:var(--dim);font:inherit}
+  #loadErr{color:var(--frust);font-size:13px;min-height:16px;margin-top:10px}
+
+  /* thanks */
+  .thanks h2{font-size:22px;font-weight:600;margin:0 0 6px}
+  .thanks .status{font-size:14px;margin:0 0 4px}
+  .thanks .status.ok{color:var(--eng)} .thanks .status.local{color:var(--joy)}
+  .thanks p.note{color:var(--dim);font-size:13.5px;margin:6px 0 18px}
+  .arow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+  a.lnk,button.lnk{font:inherit;font-size:14px;font-weight:600;letter-spacing:.02em;text-decoration:none;cursor:pointer;
+    padding:11px 18px;border-radius:999px;border:1px solid #2a6b4a;background:#112a1e;color:var(--eng);display:inline-flex;align-items:center;gap:8px}
+  a.lnk.alt,button.lnk.alt{border-color:#2a2a3a;background:#0a0a12;color:var(--dim)}
+  a.lnk:hover,button.lnk:hover{filter:brightness(1.2)}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 10px;margin-top:30px;color:var(--faint);font-size:13px;
+    display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  footer .flinks{display:flex;align-items:center;gap:22px}
+  footer .flinks a{color:var(--dim);text-decoration:none;transition:color .2s}
+  footer .flinks a:hover{color:var(--text)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><a class="home" href="/"><span class="mark">PLAYLENS</span></a><span class="sub">survey</span></div>
+</header>
+
+<div class="wrap">
+  <!-- ============ LOADER (no survey loaded) ============ -->
+  <section class="card loader" id="loader" hidden>
+    <h2>Load a survey</h2>
+    <p>This page didn't receive a survey. If someone sent you a <b>survey file</b>, choose it below to begin.</p>
+    <input type="file" id="fileInput" accept="application/json,.json">
+    <div id="loadErr"></div>
+  </section>
+
+  <!-- ============ FORM ============ -->
+  <section class="card" id="form" hidden>
+    <h1 class="stitle" id="sTitle">—</h1>
+    <p class="sdesc" id="sDesc" hidden></p>
+    <p class="slinked" id="sLinked" hidden></p>
+
+    <div class="field"><label for="respName">Your name <span style="text-transform:none;letter-spacing:0;color:var(--faint)">(optional)</span></label>
+      <input id="respName" placeholder="e.g. Jordan" autocomplete="name"></div>
+
+    <div id="questions"></div>
+
+    <div class="formfoot">
+      <button class="primary" id="submitBtn" type="button">Submit</button>
+      <span id="formMsg"></span>
+    </div>
+  </section>
+
+  <!-- ============ THANKS ============ -->
+  <section class="card thanks" id="thanks" hidden>
+    <h2>Thanks for the feedback! 🎉</h2>
+    <p class="status" id="thStatus"></p>
+    <p class="note" id="thNote"></p>
+    <div class="arow">
+      <a class="lnk" id="emailBtn">✉ Email results</a>
+      <button class="lnk alt" id="dlJson" type="button">↓ Download JSON</button>
+      <button class="lnk alt" id="dlCsv" type="button">↓ Download CSV</button>
+    </div>
+  </section>
+
+  <footer>
+    <span class="cr">© 2026 PlayLens</span>
+    <nav class="flinks" aria-label="Legal">
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function E(tag, cls, txt){ const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+const slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
+let def = null;            // the survey definition
+let surveyId = null;       // set only when loaded from this server (?id=)
+let online = false;        // true → we can POST the response back to PlayLens
+let sessionId = '';        // optional /live session this response is tied to
+const answers = {};        // qid -> value
+let response = null;
+
+const qp = new URLSearchParams(location.search);
+sessionId = qp.get('session') || '';
+
+// ---------- UTF-8-safe base64url decode (portable #d= link) ----------
+function b64decodeObj(s){
+  s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+  const bin = atob(s); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+// ===================== LOAD =====================
+async function boot(){
+  const hash = location.hash || '';
+  if (hash.startsWith('#d=')){
+    try{ def = b64decodeObj(hash.slice(3)); online = false; surveyId = null; render(); return; }catch(e){ /* fall through */ }
+  }
+  const id = qp.get('id');
+  if (id){
+    try{ const r = await fetch('/surveys/' + encodeURIComponent(id)); if (r.ok){ def = await r.json(); surveyId = def.id || id; online = true; render(); return; } }catch(e){}
+  }
+  $('loader').hidden = false;          // nothing to show → offer file import
+}
+$('fileInput').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { try{ def = JSON.parse(rd.result); online = false; surveyId = null; $('loader').hidden = true; render(); }
+    catch(err){ $('loadErr').textContent = 'That file is not a valid survey.'; } };
+  rd.readAsText(f);
+};
+
+// ===================== RENDER =====================
+function clearMissing(qid){ const b = document.querySelector('.qblock[data-qid="' + cssEsc(qid) + '"]'); if (b) b.classList.remove('missing'); }
+function cssEsc(s){ return (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/"/g, '\\"'); }
+
+function segmented(qid, opts, multi){
+  const wrap = E('div', 'seg' + (opts.length > 7 ? ' nps' : ''));
+  opts.forEach(o => {
+    const b = E('button', 'segbtn', String(o)); b.type = 'button';
+    b.onclick = () => {
+      if (multi){
+        const arr = Array.isArray(answers[qid]) ? answers[qid] : [];
+        const i = arr.indexOf(o);
+        if (i >= 0){ arr.splice(i, 1); b.classList.remove('sel'); } else { arr.push(o); b.classList.add('sel'); }
+        answers[qid] = arr;
+      } else {
+        answers[qid] = o;
+        wrap.querySelectorAll('.segbtn').forEach(x => x.classList.remove('sel'));
+        b.classList.add('sel');
+      }
+      clearMissing(qid);
+    };
+    wrap.appendChild(b);
+  });
+  return wrap;
+}
+function qblock(q){
+  const c = E('div', 'qblock'); c.dataset.qid = q.id;
+  const h = E('div', 'qq'); h.appendChild(document.createTextNode(q.text || '(question)'));
+  if (q.required) h.appendChild(E('span', 'req', '*'));
+  c.appendChild(h);
+  if (q.type === 'likert5'){ c.appendChild(segmented(q.id, [1,2,3,4,5])); c.appendChild(E('div','scale','1 = low · 5 = high')); }
+  else if (q.type === 'nps'){ c.appendChild(segmented(q.id, [0,1,2,3,4,5,6,7,8,9,10])); c.appendChild(E('div','scale','0 = not at all · 10 = extremely likely')); }
+  else if (q.type === 'yesno'){ c.appendChild(segmented(q.id, ['Yes','No'])); }
+  else if (q.type === 'single'){ c.appendChild(segmented(q.id, q.options || [])); }
+  else if (q.type === 'multi'){ c.appendChild(segmented(q.id, q.options || [], true)); c.appendChild(E('div','scale','choose any that apply')); }
+  else if (q.type === 'long'){ const ta = document.createElement('textarea'); ta.className = 'tinput'; ta.rows = 3;
+    ta.oninput = () => { answers[q.id] = ta.value; clearMissing(q.id); }; c.appendChild(ta); }
+  else { const inp = document.createElement('input'); inp.className = 'tinput';
+    inp.oninput = () => { answers[q.id] = inp.value; clearMissing(q.id); }; c.appendChild(inp); }
+  return c;
+}
+function render(){
+  if (!def || !Array.isArray(def.questions) || !def.questions.length){
+    $('loader').hidden = false; $('loadErr').textContent = 'This survey has no questions.'; return;
+  }
+  $('form').hidden = false;
+  $('sTitle').textContent = def.title || 'Survey';
+  if (def.description){ $('sDesc').textContent = def.description; $('sDesc').hidden = false; }
+  if (sessionId){ $('sLinked').textContent = 'Linked to recording session: ' + sessionId; $('sLinked').hidden = false; }
+  const box = $('questions'); box.textContent = '';
+  def.questions.forEach(q => box.appendChild(qblock(q)));
+  $('submitBtn').onclick = submit;
+}
+
+// ===================== SUBMIT =====================
+function validate(){
+  let firstBad = null;
+  def.questions.forEach(q => { const b = document.querySelector('.qblock[data-qid="' + cssEsc(q.id) + '"]'); if (b) b.classList.remove('missing'); });
+  for (const q of def.questions){
+    if (!q.required) continue;
+    const v = answers[q.id];
+    const empty = v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+    if (empty){ const b = document.querySelector('.qblock[data-qid="' + cssEsc(q.id) + '"]'); if (b){ b.classList.add('missing'); if (!firstBad) firstBad = b; } }
+  }
+  if (firstBad){ $('formMsg').textContent = 'Please answer the highlighted question.'; firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; }
+  $('formMsg').textContent = ''; return true;
+}
+async function submit(){
+  if (!validate()) return;
+  response = {
+    survey_id: surveyId || def.id || '',
+    session_id: sessionId || '',
+    respondent: $('respName').value.trim(),
+    submitted_at: new Date().toISOString(),
+    answers: Object.assign({}, answers),
+  };
+  $('submitBtn').disabled = true;
+  let saved = false;
+  if (online && surveyId){
+    try{ const r = await fetch('/surveys/' + encodeURIComponent(surveyId) + '/responses',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(response) }); saved = r.ok; }
+    catch(e){ saved = false; }
+  }
+  showThanks(saved);
+}
+
+// ===================== EXPORTS =====================
+function answerText(q){
+  const a = answers[q.id];
+  if (Array.isArray(a)) return a.join(', ');
+  return (a === undefined || a === null || a === '') ? '' : String(a);
+}
+function exportObject(){
+  return {
+    survey_title: def.title || '',
+    survey_id: response.survey_id, session_id: response.session_id,
+    respondent: response.respondent, submitted_at: response.submitted_at,
+    items: def.questions.map(q => ({ id: q.id, question: q.text || '', type: q.type, answer: answers[q.id] === undefined ? null : answers[q.id] })),
+    answers: response.answers,
+  };
+}
+function exportCsv(){
+  // neutralize spreadsheet formula injection (def/answers are attacker-controlled on the #d= path), then quote
+  const csvSafe = v => { const s = String(v == null ? '' : v); return /^[\t\r\n ]*[=+\-@]/.test(s) ? "'" + s : s; };
+  const esc = v => '"' + csvSafe(v).replace(/"/g, '""') + '"';
+  const rows = [];
+  rows.push(['# survey', def.title || ''].map(esc).join(','));
+  if (response.respondent) rows.push(['# respondent', response.respondent].map(esc).join(','));
+  if (response.session_id) rows.push(['# session', response.session_id].map(esc).join(','));
+  rows.push(['# submitted', response.submitted_at].map(esc).join(','));
+  rows.push('');
+  rows.push(['question', 'answer'].map(esc).join(','));
+  for (const q of def.questions) rows.push([q.text || q.id, answerText(q)].map(esc).join(','));
+  return rows.join('\r\n');
+}
+function downloadFile(filename, text, mime){
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function buildMailto(){
+  const lines = [];
+  lines.push('Survey: ' + (def.title || '(untitled)'));
+  if (response.respondent) lines.push('From: ' + response.respondent);
+  if (response.session_id) lines.push('Session: ' + response.session_id);
+  lines.push('Submitted: ' + new Date(response.submitted_at).toLocaleString());
+  lines.push('');
+  for (const q of def.questions){
+    lines.push((q.text || q.id) + ':');
+    const a = answerText(q);
+    lines.push('  ' + (a || '(no answer)'));
+    lines.push('');
+  }
+  // encode the recipient so a crafted address can't inject extra mail headers (cc/bcc/…); keep @ literal
+  const to = encodeURIComponent(def.result_email || '').replace(/%40/g, '@');
+  const subject = 'Survey response: ' + (def.title || 'PlayLens');
+  return 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.join('\n'));
+}
+
+function showThanks(saved){
+  $('form').hidden = true; $('thanks').hidden = false;
+  const st = $('thStatus');
+  if (saved){ st.textContent = 'Your response was saved to PlayLens ✓'; st.className = 'status ok'; }
+  else { st.textContent = 'Your answers are ready to send.'; st.className = 'status local'; }
+
+  const base = (slug(def.title) || 'survey') + '-response';
+  $('dlJson').onclick = () => downloadFile(base + '.json', JSON.stringify(exportObject(), null, 2), 'application/json');
+  $('dlCsv').onclick  = () => downloadFile(base + '.csv', exportCsv(), 'text/csv');
+
+  const email = $('emailBtn');
+  email.href = buildMailto();
+  // mailto can't attach files, so we also download the structured file for them to attach if they want it.
+  email.addEventListener('click', () => { try{ downloadFile(base + '.json', JSON.stringify(exportObject(), null, 2), 'application/json'); }catch(e){} }, { once: true });
+
+  const to = def.result_email;
+  // textContent / nodes only — never innerHTML with loaded survey data (a portable #d= link is attacker-controlled)
+  const note = $('thNote'); note.textContent = '';
+  if (to) note.append('“Email results” opens a message to ', E('b', null, to), '. ');
+  else note.append('“Email results” opens a blank-addressed message — add the researcher’s address. ');
+  note.append('Your answers also download as a file you can attach.' + (saved ? '' : ' (No server was reachable, so nothing was stored here.)'));
+}
+
+boot();
+</script>
+</body>
+</html>
