@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayLens · debug</title>
+<style>
+  :root{ --bg:#07070c; --card:#0e0e16; --ring:#23232e; --eng:#39d98a; --frust:#e0492f; --joy:#f2c14e; --text:#e8e8f0; --dim:#9a9ab0;
+    --line:#1c1c28; --faint:#6b6b80; --gap:18px; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+
+  /* ---- topbar (matches the HUD) ---- */
+  header{position:sticky;top:0;z-index:10;height:52px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 22px;background:rgba(13,13,22,.82);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+  header .brand{display:flex;align-items:baseline;gap:13px;min-width:0}
+  header .mark{font-weight:700;letter-spacing:.24em;font-size:16px;color:var(--text)}
+  header .sub{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header .right{display:flex;align-items:center;gap:16px}
+  /* status badge: dot + text, glows green when live */
+  #badge{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  #badge::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--faint);transition:background .3s,box-shadow .3s}
+  #badge.run::before{background:var(--eng);box-shadow:0 0 8px var(--eng)}
+  #badge.pause::before{background:var(--joy);box-shadow:0 0 8px rgba(242,193,78,.6)}
+  a.btn{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-decoration:none;
+    padding:6px 13px;border-radius:999px;border:1px solid #2a2a3a;transition:color .2s,border-color .2s}
+  a.btn:hover{color:var(--text);border-color:#4a4a60}
+  header .home{text-decoration:none;display:inline-flex;align-items:baseline}
+  header .home:hover .mark{color:#fff}
+  #ctl{font:inherit;font-size:13px;font-weight:600;letter-spacing:.04em;cursor:pointer;
+    padding:7px 16px;border-radius:999px;border:1px solid #2a6b4a;background:#112a1e;color:var(--eng);
+    transition:filter .2s,background .2s,border-color .2s,color .2s}
+  #ctl:hover{filter:brightness(1.25)}
+  #ctl.running{border-color:#6b2a2a;background:#2a1414;color:var(--frust)}
+  /* match the HUD: drop the subtitle on narrow screens so the controls breathe */
+  @media (max-width:620px){ header .sub{display:none} header{gap:10px} header .right{gap:12px} }
+
+  /* ---- layout: three numbered stages ---- */
+  .stage{padding:0 22px;max-width:1320px;margin:0 auto}
+  .stage + .stage{margin-top:30px}
+  .stage:first-of-type{margin-top:26px}
+  .read.stage{padding-bottom:40px}
+  /* stage heading: a number chip + title + flowing arrow cue */
+  .steptitle{display:flex;align-items:center;gap:11px;margin:0 0 14px;flex-wrap:wrap}
+  .steptitle .num{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--ring);
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--dim)}
+  .steptitle h2{margin:0;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+  .steptitle .meta{margin-left:auto;font-size:12px;color:var(--dim)}
+  /* on narrow screens drop the meta under the title (full width, aligned to the title) */
+  @media (max-width:620px){ .steptitle .meta{margin-left:35px;flex-basis:100%} }
+  .steptitle .meta b{color:var(--eng);font-weight:600}
+  /* the climax stage gets an accented number chip */
+  .read .steptitle .num{border-color:#2a6b4a;color:var(--eng);background:#112a1e}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+  @media (max-width:860px){ .grid2{grid-template-columns:1fr} }
+
+  .card{background:var(--card);border:1px solid var(--ring);border-radius:14px;padding:16px}
+  /* in-card eyebrow (used for the small labels above media) */
+  .eyebrow{margin:0 0 11px;font-size:11px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;font-weight:600;
+    display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .eyebrow .tag{font-weight:500;letter-spacing:.04em}
+  /* media box: holds the image and a centered placeholder behind it, so an
+     absent/loading feed keeps its 4:3 shape and reads as intentional */
+  .media{position:relative;border-radius:9px;overflow:hidden;background:#000;aspect-ratio:4/3}
+  .media::after{content:attr(data-empty);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    text-align:center;padding:0 24px;color:var(--faint);font-size:13px;line-height:1.5;
+    background:repeating-linear-gradient(135deg,#0a0a12,#0a0a12 10px,#0c0c15 10px,#0c0c15 20px)}
+  .media img{position:relative;z-index:1;width:100%;height:100%;display:block;object-fit:contain;background:#000}
+  .imgnote{color:var(--dim);font-size:12px;line-height:1.5;margin-top:11px}
+  .imgnote b{color:#c2c2d4;font-weight:600}
+
+  /* ---- bars (shared shell; the JS builds .bar/.track/.fill) ---- */
+  .bar .lab{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:12px;color:var(--dim);margin-bottom:6px;letter-spacing:.06em}
+  .bar .lab .v,.bar .lab span:last-child{font-variant-numeric:tabular-nums}
+  .bar .track{height:10px;background:#161620;border-radius:6px;overflow:hidden}
+  .bar .fill{height:100%;width:0;border-radius:6px;transition:width .4s ease}
+
+  /* the decision bars (ENG/FRUST/JOY) — the climax, made prominent */
+  .bars{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:2px 0 20px}
+  @media (max-width:620px){ .bars{grid-template-columns:1fr} }
+  .bars .bar .lab{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+  .bars .bar .lab .v,.bars .bar .lab span:last-child{font-size:15px;font-weight:600;color:var(--text)}
+  .bars .bar .track{height:14px;border-radius:7px}
+  .bars .bar .fill{border-radius:7px}
+
+  .headline{font-size:25px;line-height:1.25;font-weight:600;letter-spacing:-.01em;margin:0;color:var(--text)}
+  .headline.idle{font-size:18px;font-weight:500;color:var(--faint)}
+  .why{background:#0b0b13;border:1px solid var(--ring);border-left:3px solid var(--eng);
+    padding:13px 16px;border-radius:0 10px 10px 0;margin:16px 0 0}
+  .why .k{color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:5px}
+  .why #why{color:#d4d4e2}
+  .age{color:var(--faint);font-size:12px;margin:14px 0 0;letter-spacing:.04em}
+
+  /* raw JSON tucked into a collapsible "developer detail" */
+  details.raw{margin-top:14px;border:1px solid var(--ring);border-radius:10px;background:#05050a;overflow:hidden}
+  details.raw>summary{list-style:none;cursor:pointer;padding:9px 14px;font-size:11px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:8px;user-select:none}
+  details.raw>summary::-webkit-details-marker{display:none}
+  details.raw>summary::before{content:"▸";color:var(--faint);transition:transform .2s}
+  details.raw[open]>summary::before{transform:rotate(90deg)}
+  details.raw>summary:hover{color:var(--text)}
+  pre{background:transparent;border:0;border-top:1px solid var(--ring);border-radius:0;padding:13px 14px;
+    color:var(--dim);overflow:auto;font-size:12px;line-height:1.5;margin:0}
+
+  /* ---- MediaPipe on-device tracking ---- */
+  .mpwrap{display:flex;gap:var(--gap);flex-wrap:wrap;align-items:stretch}
+  .mpvideo-box{position:relative;width:100%;border-radius:10px;overflow:hidden;background:#000;
+    border:1px solid var(--ring);transform:scaleX(-1)}
+  .mpvideo-box video,.mpvideo-box canvas{display:block;width:100%}
+  .mpvideo-box canvas{position:absolute;inset:0}
+  .mpside{flex:1;min-width:260px;display:flex;flex-direction:column;gap:14px}
+  /* head / posture / hands — one consistent "measurement" treatment */
+  .facts{display:flex;flex-direction:column;gap:1px;border:1px solid var(--ring);border-radius:10px;overflow:hidden;background:#0a0a12}
+  .fact{display:flex;align-items:baseline;gap:10px;padding:9px 13px;background:var(--card)}
+  .fact .k{flex:none;width:66px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .fact .val{font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
+  /* blendshape bars — supporting evidence: tighter + dimmer than the decision bars */
+  .mpbars{display:flex;flex-direction:column;gap:8px}
+  .mpbars .baretitle{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:2px 0 1px}
+  .mpbars .bar .lab{text-transform:none;letter-spacing:0;color:var(--faint);margin-bottom:4px}
+  .mpbars .bar .lab .v{color:var(--dim)}
+  .mpbars .bar .track{height:7px;background:#141420}
+  .mphint{color:var(--dim);font-size:13px;padding:4px 0}
+  .mperr{color:var(--frust);font-size:13px;line-height:1.5;padding:4px 0}
+  /* unified camera: MediaPipe overlays live on the (mirrored) canvas; Claude's read
+     sits on a NON-mirrored HTML layer on top so the text isn't backwards */
+  .camstage{position:relative;width:480px;max-width:100%;flex:none}
+  .readoverlay{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;
+    justify-content:space-between;padding:13px 15px}
+  .readoverlay .scores{display:flex;gap:15px;font-weight:700;font-size:15px;letter-spacing:.03em;
+    text-shadow:0 1px 3px #000,0 0 5px #000}
+  .readoverlay #roEng{color:var(--eng)} .readoverlay #roFrust{color:var(--frust)} .readoverlay #roJoy{color:var(--joy)}
+  .readoverlay .ro-headline{font-size:16px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}
+  /* the frames Claude scored (input) paired beside its read (output) */
+  .readgrid{display:grid;grid-template-columns:248px 1fr;gap:var(--gap);align-items:start;margin-bottom:4px}
+  @media (max-width:720px){ .readgrid{grid-template-columns:1fr} }
+  /* Claude's live read — promoted to a strip directly under the header */
+  .affectbar{max-width:1320px;margin:24px auto 0;padding:0 22px}
+  .affectbar .inner{background:var(--card);border:1px solid var(--ring);border-radius:14px;padding:15px 20px 8px}
+  .affectbar .bars{margin:10px 0 6px}
+
+  /* ---- neutral calibration control ---- */
+  .calibrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:4px;padding:11px 0 6px}
+  .calibrow .calk{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .calibrow .calval{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;margin-right:auto}
+  .calibrow .calval.set{color:var(--eng)}
+  .calbtn{font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:6px 13px;border-radius:999px;
+    border:1px solid #2a6b4a;background:#112a1e;color:var(--eng);transition:filter .2s,color .2s,border-color .2s}
+  .calbtn:hover{filter:brightness(1.25)} .calbtn:disabled{opacity:.55;cursor:default}
+  .calbtn.ghost{border-color:#2a2a3a;background:transparent;color:var(--dim)}
+  .calbtn.ghost:hover{color:var(--text);border-color:#4a4a60}
+  .calthumb{width:46px;height:46px;border-radius:8px;object-fit:cover;border:1px solid #2a6b4a;
+    background:#000;flex:none}
+</style>
+</head>
+<body>
+<div id="nav-actions" hidden><span id="badge">…</span><button id="ctl">▶ Start</button></div>
+<script src="/nav.js" data-sub="debug · how it decides"></script>
+
+<section class="affectbar">
+  <div class="inner">
+    <div class="eyebrow"><span>Claude's live read</span><span class="tag">engagement · frustration · joy</span></div>
+    <div class="bars">
+      <div class="bar"><div class="lab"><span>Engagement</span><span id="vEng">–</span></div><div class="track"><div class="fill" id="bEng" style="background:var(--eng)"></div></div></div>
+      <div class="bar"><div class="lab"><span>Frustration</span><span id="vFrust">–</span></div><div class="track"><div class="fill" id="bFrust" style="background:var(--frust)"></div></div></div>
+      <div class="bar"><div class="lab"><span>Joy</span><span id="vJoy">–</span></div><div class="track"><div class="fill" id="bJoy" style="background:var(--joy)"></div></div></div>
+    </div>
+    <div class="calibrow" title="Capture the player's relaxed face so Claude scores expression relative to THIS player's resting face">
+      <span class="calk">Neutral calibration</span>
+      <img class="calthumb" id="calThumb" alt="neutral reference" hidden>
+      <span class="calval" id="calStatus">not set — using absolute scale</span>
+      <button class="calbtn" id="calBtn">🎯 Calibrate</button>
+      <button class="calbtn ghost" id="calClear" hidden>Clear</button>
+    </div>
+  </div>
+</section>
+
+<section class="stage">
+  <div class="steptitle">
+    <span class="num">1</span>
+    <h2>Live tracking</h2>
+    <span class="meta">the player, with on-device tracking + Claude's live read overlaid</span>
+  </div>
+  <div class="card">
+    <div class="eyebrow"><span>Camera · MediaPipe + Claude's read</span><span class="tag" style="color:var(--eng)">live, in-browser</span></div>
+    <div class="mpwrap">
+      <div class="camstage">
+        <div class="mpvideo-box">
+          <video id="mpvideo" autoplay playsinline muted></video>
+          <canvas id="mpcanvas"></canvas>
+        </div>
+        <div class="readoverlay">
+          <div class="scores"><span id="roEng">ENG –</span><span id="roFrust">FRUST –</span><span id="roJoy">JOY –</span></div>
+          <div class="ro-headline" id="roHeadline"></div>
+        </div>
+      </div>
+      <div class="mpside">
+        <div class="facts">
+          <div class="fact"><span class="k">Head</span><span class="val" id="headpose">—</span></div>
+          <div class="fact"><span class="k">Posture</span><span class="val" id="posternote">—</span></div>
+          <div class="fact"><span class="k">Hands</span><span class="val" id="handnote">—</span></div>
+        </div>
+        <div class="facts" title="Audio prosody from the server's mic (live mode) — fed to Claude as corroboration">
+          <div class="fact"><span class="k">Voice</span><span class="val" id="prosLevel">—</span></div>
+          <div class="fact"><span class="k">Cues</span><span class="val" id="prosFlags">—</span></div>
+        </div>
+        <div class="mpbars" id="mpbars"><div class="mphint">Starting MediaPipe… (approve the camera prompt if asked)</div></div>
+      </div>
+    </div>
+    <div class="imgnote">478-pt face mesh <span style="color:var(--eng)">(green)</span> · 33-pt body pose <span style="color:var(--joy)">(yellow)</span> · 21-pt hands &amp; gesture <span style="color:#60b5ff">(blue)</span>, all in-browser &amp; free. The large text is Claude's live read. MediaPipe is summarized every second and <b>fed to Claude</b> as corroboration. <span id="fusionind" style="color:var(--faint)">· fusion: idle</span></div>
+  </div>
+</section>
+
+<section class="read stage">
+  <div class="steptitle">
+    <span class="num">2</span>
+    <h2>Claude's read</h2>
+    <span class="meta">the frames it scored, the call, and the reasoning</span>
+  </div>
+  <div class="card">
+    <div class="readgrid">
+      <div>
+        <div class="eyebrow"><span>Scored these</span><span class="tag">2×2 · ~3s</span></div>
+        <div class="media" data-empty="No mosaic yet — press Start.">
+          <img id="mosaic" src="/debug/mosaic.jpg" alt="frames Claude scored"
+               onload="this.style.display='block'" onerror="this.style.display='none'">
+        </div>
+      </div>
+      <div>
+        <div class="headline idle" id="headline">—</div>
+        <div class="why"><span class="k">Why Claude scored it this way</span><span id="why">—</span></div>
+      </div>
+    </div>
+    <div class="age" id="age"></div>
+    <details class="raw">
+      <summary>Raw response</summary>
+      <pre id="raw">{}</pre>
+    </details>
+  </div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const ctl = $('ctl');
+let running = false;
+ctl.onclick = () => fetch('/control/' + (running ? 'stop' : 'start'), { method: 'POST' }).catch(() => {});
+function setBar(v, fill, val){ fill.style.width = Math.round((v||0)*100)+'%'; val.textContent = (v==null?'–':Number(v).toFixed(2)); }
+async function poll(){
+  try{
+    const d = await (await fetch('/debug/state.json')).json();
+    const b = $('badge');
+    if(d.mode === 'mock'){ b.textContent = 'MOCK · no camera/Claude'; b.className = 'badge'; }
+    else { b.textContent = d.running ? 'LIVE · running' : 'LIVE · paused'; b.className = 'badge ' + (d.running ? 'run' : 'pause'); }
+    running = !!d.running;
+    ctl.textContent = running ? '⏸ Stop' : '▶ Start';
+    ctl.classList.toggle('running', running);
+    const L = d.last || {};
+    setBar(L.eng, $('bEng'), $('vEng'));
+    setBar(L.frust, $('bFrust'), $('vFrust'));
+    setBar(L.joy, $('bJoy'), $('vJoy'));
+    // mirror Claude's read onto the live camera overlay
+    const rd = v => (v == null ? '–' : Math.round(v * 100));
+    $('roEng').textContent = 'ENG ' + rd(L.eng);
+    $('roFrust').textContent = 'FRUST ' + rd(L.frust);
+    $('roJoy').textContent = 'JOY ' + rd(L.joy);
+    $('roHeadline').textContent = L.headline || '';
+    $('headline').textContent = L.headline || (d.running ? 'Reading the player…' : 'Paused — no read yet');
+    $('headline').classList.toggle('idle', !L.headline);
+    $('why').textContent = L.rationale || (d.mode === 'mock' ? 'mock mode emits scripted scores — run live to see Claude reason' : (d.running ? 'waiting for the first read…' : 'press Start in the HUD to have Claude read your face'));
+    $('age').textContent = (d.age_s == null) ? '' : ('updated ' + d.age_s + 's ago');
+    $('raw').textContent = L.raw || JSON.stringify(L, null, 2);
+
+    // audio prosody (server mic; live mode only)
+    const P = d.prosody || {};
+    if (Object.keys(P).length){
+      const f = v => (v == null ? '–' : Number(v).toFixed(2));
+      $('prosLevel').textContent = `loud ${f(P.loudness)} · dyn ${f(P.dynamics)} · silence ${f(P.silence_ratio)}`;
+      const flags = [];
+      if (P.laughter) flags.push('😄 laughter');
+      if (P.sigh) flags.push('😮‍💨 sigh');
+      $('prosFlags').textContent = flags.length ? flags.join(' · ') : 'none';
+    } else {
+      $('prosLevel').textContent = d.mode === 'mock' ? '— (mock: no mic)' : '— (no audio yet)';
+      $('prosFlags').textContent = '—';
+    }
+
+    // neutral calibration status (skip while a button action is showing transient feedback)
+    if (!calBusy){
+      const cs = $('calStatus');
+      const thumb = $('calThumb');
+      if (d.neutral){
+        cs.textContent = 'set ✓' + (d.neutral_age != null ? ` · ${d.neutral_age}s ago` : '');
+        cs.classList.add('set'); $('calClear').hidden = false;
+        if (thumb.hidden){ thumb.src = '/debug/neutral.jpg?t=' + Date.now(); thumb.hidden = false; }
+      } else {
+        cs.textContent = 'not set — using absolute scale';
+        cs.classList.remove('set'); $('calClear').hidden = true;
+        thumb.hidden = true; thumb.removeAttribute('src');
+      }
+    }
+  }catch(e){}
+}
+setInterval(poll, 1000); poll();
+// the mosaic is a still image — refresh it on a cadence (cache-bust)
+setInterval(() => { $('mosaic').src = '/debug/mosaic.jpg?t=' + Date.now(); }, 1500);
+
+// ---- neutral calibration: capture / clear the player's resting face ----
+let calBusy = false;
+$('calBtn').onclick = async () => {
+  const b = $('calBtn'), cs = $('calStatus');
+  calBusy = true; b.disabled = true; cs.textContent = 'capturing…'; cs.classList.remove('set');
+  try{
+    const r = await (await fetch('/control/calibrate', { method: 'POST' })).json();
+    cs.textContent = r.ok ? 'set ✓ just now' : (r.reason || 'failed');
+    cs.classList.toggle('set', !!r.ok);
+    if (r.ok){ const th = $('calThumb'); th.src = '/debug/neutral.jpg?t=' + Date.now(); th.hidden = false; }
+  }catch(e){ cs.textContent = 'calibrate offline'; }
+  setTimeout(() => { calBusy = false; b.disabled = false; }, 1500);
+};
+$('calClear').onclick = async () => {
+  calBusy = true;
+  try{ await fetch('/control/calibrate', { method: 'DELETE' }); }catch(e){}
+  const cs = $('calStatus'); cs.textContent = 'cleared'; cs.classList.remove('set'); $('calClear').hidden = true;
+  const th = $('calThumb'); th.hidden = true; th.removeAttribute('src');
+  setTimeout(() => { calBusy = false; }, 800);
+};
+</script>
+
+<script type="module">
+// MediaPipe Face + Pose Landmarkers — entirely in-browser (WASM), no API, no cost.
+import { FaceLandmarker, PoseLandmarker, GestureRecognizer, HandLandmarker, FilesetResolver }
+  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/vision_bundle.mjs";
+
+const $m = id => document.getElementById(id);
+const video = $m('mpvideo'), canvas = $m('mpcanvas'), ctx = canvas.getContext('2d');
+const mpbars = $m('mpbars');
+
+const g = (m, k) => m[k] || 0;
+const avg = (m, a, b) => ((m[a] || 0) + (m[b] || 0)) / 2;
+
+// expression bars shown on the page
+const BLEND = [
+  ['smile',        m => avg(m, 'mouthSmileLeft', 'mouthSmileRight')],
+  ['jaw open',     m => g(m, 'jawOpen')],
+  ['brow down',    m => avg(m, 'browDownLeft', 'browDownRight')],
+  ['brow raise',   m => g(m, 'browInnerUp')],
+  ['blink',        m => avg(m, 'eyeBlinkLeft', 'eyeBlinkRight')],
+  ['mouth pucker', m => g(m, 'mouthPucker')],
+  ['cheek squint', m => avg(m, 'cheekSquintLeft', 'cheekSquintRight')],
+  // Duchenne marker: mouth-smile AND cheek-raise together = genuine joy (vs. a polite smile)
+  ['genuine smile', m => Math.min(avg(m, 'mouthSmileLeft', 'mouthSmileRight'), avg(m, 'cheekSquintLeft', 'cheekSquintRight'))],
+];
+// curated signals summarised and sent to Claude
+const FUSE = {
+  browDown:   m => avg(m, 'browDownLeft', 'browDownRight'),
+  browRaise:  m => g(m, 'browInnerUp'),
+  smile:      m => avg(m, 'mouthSmileLeft', 'mouthSmileRight'),
+  jawOpen:    m => g(m, 'jawOpen'),
+  eyeWide:    m => avg(m, 'eyeWideLeft', 'eyeWideRight'),
+  squint:     m => avg(m, 'eyeSquintLeft', 'eyeSquintRight'),
+  mouthPress: m => avg(m, 'mouthPressLeft', 'mouthPressRight'),
+  mouthFrown: m => avg(m, 'mouthFrownLeft', 'mouthFrownRight'),
+  // Duchenne markers: cheek raise + eye crinkle separate genuine joy from a polite/mouth-only smile.
+  cheekRaise:   m => avg(m, 'cheekSquintLeft', 'cheekSquintRight'),
+  genuineSmile: m => Math.min(avg(m, 'mouthSmileLeft', 'mouthSmileRight'), avg(m, 'cheekSquintLeft', 'cheekSquintRight')),
+};
+
+let barEls = null;
+function buildBars() {
+  mpbars.innerHTML = '<div class="baretitle">Expression · blendshapes</div>';
+  barEls = BLEND.map(([name]) => {
+    const w = document.createElement('div'); w.className = 'bar';
+    w.innerHTML = `<div class="lab"><span>${name}</span><span class="v">0.00</span></div><div class="track"><div class="fill" style="background:var(--eng)"></div></div>`;
+    mpbars.appendChild(w);
+    return { fill: w.querySelector('.fill'), v: w.querySelector('.v') };
+  });
+}
+function renderBlend(m) {
+  if (!barEls) buildBars();
+  BLEND.forEach(([, fn], i) => {
+    const s = Math.max(0, Math.min(1, fn(m)));
+    barEls[i].fill.style.width = Math.round(s * 100) + '%';
+    barEls[i].v.textContent = s.toFixed(2);
+  });
+}
+const fail = msg => { mpbars.innerHTML = '<div class="mperr">' + msg + '</div>'; };
+
+function drawConn(c2, lm, conns, color, lw, W, H) {
+  if (!conns) return;
+  c2.strokeStyle = color; c2.lineWidth = lw; c2.beginPath();
+  for (const c of conns) {
+    const a = lm[c.start !== undefined ? c.start : c[0]];
+    const b = lm[c.end !== undefined ? c.end : c[1]];
+    if (!a || !b) continue;
+    c2.moveTo(a.x * W, a.y * H); c2.lineTo(b.x * W, b.y * H);
+  }
+  c2.stroke();
+}
+
+// head pose (yaw/pitch/roll, degrees) from the 4x4 facial transformation matrix (column-major)
+function headPose(d) {
+  const m00 = d[0], m10 = d[1], m20 = d[2], m01 = d[4], m11 = d[5], m21 = d[6];
+  const sy = Math.hypot(m00, m10), r2d = r => r * 180 / Math.PI;
+  if (sy > 1e-6) return { pitch: r2d(Math.atan2(m21, d[10])), yaw: r2d(Math.atan2(-m20, sy)), roll: r2d(Math.atan2(m10, m00)) };
+  return { pitch: r2d(Math.atan2(-d[9], m11)), yaw: r2d(Math.atan2(-m20, sy)), roll: 0 };
+}
+
+// rough posture descriptor from pose landmarks (normalized)
+function posture(lm) {
+  const nose = lm[0], ls = lm[11], rs = lm[12], lw = lm[15], rw = lm[16], flags = [];
+  if (ls && rs && Math.abs(ls.y - rs.y) > 0.06) flags.push('leaning to one side');
+  const near = w => w && nose && Math.hypot(w.x - nose.x, w.y - nose.y) < 0.18;
+  if (near(lw) || near(rw)) flags.push('hand near face');
+  if (nose) { if (nose.y > 0.55) flags.push('low/slumped in frame'); else if (nose.y < 0.32) flags.push('upright, leaning in'); }
+  return flags.length ? flags.join('; ') : 'upright, centered';
+}
+
+// rolling ~3s window of samples → summarised once/sec and POSTed to the server for Claude
+const WINDOW_MS = 3000, samples = [];
+let lastHead = null, lastPosture = null, lastPoseLm = null, lastHands = [], lastGesture = 'none', lastHandCount = 0, blinkState = false, blinkCount = 0, lastPost = 0;
+function postSummary(now) {
+  if (!samples.length) return;
+  const face = {};
+  for (const name in FUSE) {
+    let sum = 0, peak = 0, n = 0;
+    for (const s of samples) { if (!s.face) continue; const v = FUSE[name](s.face); sum += v; peak = Math.max(peak, v); n++; }
+    if (n) face[name] = { mean: +(sum / n).toFixed(2), peak: +peak.toFixed(2) };
+  }
+  const head = lastHead ? { yaw: +lastHead.yaw.toFixed(0), pitch: +lastHead.pitch.toFixed(0), roll: +lastHead.roll.toFixed(0) } : null;
+  const payload = { face, head, blinks: blinkCount, body: lastPosture, hands: lastHandCount, gesture: lastGesture };
+  blinkCount = 0;
+  const fi = $m('fusionind');
+  fetch('/debug/face_signals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    .then(() => { if (fi) { fi.textContent = '· fusion: sent ✓'; fi.style.color = 'var(--eng)'; } })
+    .catch(() => { if (fi) { fi.textContent = '· fusion: post failed'; fi.style.color = 'var(--frust)'; } });
+}
+
+try {
+  const fileset = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/wasm");
+  const face = await FaceLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task", delegate: "GPU" },
+    runningMode: "VIDEO", numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
+  });
+  const pose = await PoseLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate: "GPU" },
+    runningMode: "VIDEO", numPoses: 1,
+  });
+  const gesture = await GestureRecognizer.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task", delegate: "GPU" },
+    runningMode: "VIDEO", numHands: 2,
+  });
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+  video.srcObject = stream;
+  await video.play();
+  buildBars();
+  let last = -1, frame = 0;
+  function loop() {
+    if (video.videoWidth && canvas.width !== video.videoWidth) {
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    }
+    if (video.currentTime !== last) {
+      last = video.currentTime; frame++;
+      const t = performance.now();
+      const W = canvas.width, H = canvas.height;
+      const fr = face.detectForVideo(video, t);
+      ctx.clearRect(0, 0, W, H);
+      let blendMap = {};
+      if (fr.faceLandmarks && fr.faceLandmarks.length) {
+        for (const lm of fr.faceLandmarks) {
+          drawConn(ctx, lm, FaceLandmarker.FACE_LANDMARKS_TESSELATION, 'rgba(57,217,138,0.22)', 1, W, H);
+          drawConn(ctx, lm, FaceLandmarker.FACE_LANDMARKS_FACE_OVAL, '#39d98a', 2, W, H);
+          drawConn(ctx, lm, FaceLandmarker.FACE_LANDMARKS_LEFT_EYE, '#f2c14e', 1.5, W, H);
+          drawConn(ctx, lm, FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE, '#f2c14e', 1.5, W, H);
+          drawConn(ctx, lm, FaceLandmarker.FACE_LANDMARKS_LIPS, '#e0492f', 2, W, H);
+          ctx.fillStyle = 'rgba(57,217,138,0.85)';
+          for (const p of lm) { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 1.1, 0, 6.283); ctx.fill(); }
+        }
+        if (fr.faceBlendshapes && fr.faceBlendshapes.length) {
+          for (const c of fr.faceBlendshapes[0].categories) blendMap[c.categoryName] = c.score;
+          renderBlend(blendMap);
+        }
+        if (fr.facialTransformationMatrixes && fr.facialTransformationMatrixes.length) {
+          lastHead = headPose(fr.facialTransformationMatrixes[0].data);
+          $m('headpose').textContent = `yaw ${lastHead.yaw.toFixed(0)}° · pitch ${lastHead.pitch.toFixed(0)}° · roll ${lastHead.roll.toFixed(0)}°`;
+        }
+      }
+      if (frame % 2 === 0) {  // pose on even frames (~half rate); cached for redraw
+        const pr = pose.detectForVideo(video, t);
+        if (pr.landmarks && pr.landmarks.length) {
+          lastPoseLm = pr.landmarks[0];
+          lastPosture = posture(lastPoseLm);
+          $m('posternote').textContent = lastPosture;
+        }
+      } else {  // hands + gesture on odd frames; cached for redraw
+        const gr = gesture.recognizeForVideo(video, t);
+        lastHands = gr.landmarks || [];
+        lastHandCount = lastHands.length;
+        lastGesture = 'none';
+        if (gr.gestures && gr.gestures[0] && gr.gestures[0][0] && gr.gestures[0][0].categoryName !== 'None')
+          lastGesture = gr.gestures[0][0].categoryName;
+        $m('handnote').textContent = lastHandCount
+          ? `${lastHandCount} · gesture: ${lastGesture.replace(/_/g, ' ')}` : 'none';
+      }
+      if (lastPoseLm) {  // cached body skeleton (yellow)
+        drawConn(ctx, lastPoseLm, PoseLandmarker.POSE_CONNECTIONS, 'rgba(242,193,78,0.8)', 3, W, H);
+        ctx.fillStyle = '#f2c14e';
+        for (const p of lastPoseLm) { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 3, 0, 6.283); ctx.fill(); }
+      }
+      for (const hlm of lastHands) {  // cached hand skeletons (blue)
+        drawConn(ctx, hlm, HandLandmarker.HAND_CONNECTIONS, 'rgba(96,181,255,0.9)', 2, W, H);
+        ctx.fillStyle = '#60b5ff';
+        for (const p of hlm) { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 2.5, 0, 6.283); ctx.fill(); }
+      }
+      const blink = avg(blendMap, 'eyeBlinkLeft', 'eyeBlinkRight') > 0.5;
+      if (blink && !blinkState) blinkCount++;
+      blinkState = blink;
+      samples.push({ t, face: blendMap });
+      while (samples.length && t - samples[0].t > WINDOW_MS) samples.shift();
+      if (t - lastPost > 1000) { lastPost = t; postSummary(t); }
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+} catch (e) {
+  console.error(e);
+  fail('MediaPipe couldn’t start: ' + (e && e.message ? e.message : e) + '. Needs internet on first load + camera access.');
+}
+</script>
+</body>
+</html>

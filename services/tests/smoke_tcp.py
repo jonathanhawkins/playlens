@@ -10,7 +10,7 @@ import asyncio
 import json
 import sys
 
-HOST, PORT = "127.0.0.1", 8766
+HOST, PORT = "127.0.0.1", 9766
 
 
 async def main() -> int:

@@ -26,17 +26,21 @@
     transition: filter .2s, background .2s, border-color .2s, color .2s; }
   #ctl:hover { filter: brightness(1.25); }
   #ctl.running { border-color: #6b2a2a; background: #2a1414; color: #e0492f; }
+  #topbar .navlink { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #9a9ab0;
+    text-decoration: none; padding: 6px 13px; border-radius: 999px; border: 1px solid #2a2a3a;
+    transition: color .2s, border-color .2s; }
+  #topbar .navlink:hover { color: #e8e8f0; border-color: #4a4a60; }
+  #topbar .home { text-decoration: none; display: inline-flex; align-items: baseline; }
+  #topbar .home:hover .mark { color: #fff; }
   @media (max-width: 540px) { #topbar .tag { display: none; } }
 </style>
 </head>
 <body>
-<header id="topbar">
-  <div class="brand"><span class="mark">PLAYLENS</span><span class="tag">The heads-up display for game design</span></div>
-  <div class="right">
-    <button id="ctl">▶ Start</button>
-    <div id="status"><span class="dot"></span><span id="statustext">connecting</span></div>
-  </div>
-</header>
+<div id="nav-actions" hidden>
+  <button id="ctl">▶ Start</button>
+  <div id="status"><span class="dot"></span><span id="statustext">connecting</span></div>
+</div>
+<script src="/nav.js" data-sub="the heads-up display for game design"></script>
 <div id="wrap"><canvas id="c"></canvas></div>
 <script>
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -75,7 +79,7 @@ function connect() {
     else if (m.type === 'moment') { moments.push(m); headline = m.headline; }
     else if (m.type === 'transcript') transcript = m.text;
     else if (m.type === 'control') { running = m.running; updateUI(); }
-    else if (m.type === 'export_result') headline = m.ok ? ('Exported ' + m.count + ' issues to Linear') : 'Export failed';
+    else if (m.type === 'export_result') headline = m.ok ? ('Exported ' + m.count + ': ' + ((m.ids && m.ids.length) ? m.ids.join('  ') : 'Linear')) : 'Export failed';
   };
 }
 updateUI();

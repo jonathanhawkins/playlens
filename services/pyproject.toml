@@ -15,6 +15,7 @@ dependencies = [
     "sounddevice>=0.4.6",
     "faster-whisper>=1.0",
     "pillow>=10.2",
+    "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]

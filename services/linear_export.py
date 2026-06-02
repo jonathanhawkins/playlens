@@ -106,7 +106,7 @@ async def create_test_issue() -> dict:
             )
         })
         issue = data["issueCreate"]["issue"]
-        return {"ok": True, "issue_url": issue["url"]}
+        return {"ok": True, "issue_url": issue["url"], "id": issue.get("identifier")}
 
 
 async def export_moments(moments: list[Moment]) -> dict:
@@ -115,6 +115,7 @@ async def export_moments(moments: list[Moment]) -> dict:
     if not moments:
         return {"ok": True, "count": 0, "url": ""}
     first_url = ""
+    ids: list[str] = []
     count = 0
     async with httpx.AsyncClient(timeout=20) as client:
         label = await _ensure_label(client)
@@ -125,8 +126,10 @@ async def export_moments(moments: list[Moment]) -> dict:
                 })
                 issue = data["issueCreate"]["issue"]
                 first_url = first_url or issue["url"]
+                if issue.get("identifier"):
+                    ids.append(issue["identifier"])  # e.g. "WHI-123"
                 count += 1
             except Exception as e:
                 print(f"linear: failed to create issue for {m.id}: {e}")
             await asyncio.sleep(1.0)  # throttle: 1 issue/sec
-    return {"ok": count > 0, "count": count, "url": first_url}
+    return {"ok": count > 0, "count": count, "url": first_url, "ids": ids}

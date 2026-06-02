@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayLens · survey builder</title>
+<style>
+  :root{ --bg:#07070c; --card:#0e0e16; --ring:#23232e; --eng:#39d98a; --frust:#e0492f; --joy:#f2c14e; --blue:#4a90e2;
+    --text:#e8e8f0; --dim:#9a9ab0; --line:#1c1c28; --faint:#6b6b80; --card-hi:#12121c; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  a{color:inherit}
+
+  header{position:sticky;top:0;z-index:10;height:52px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 22px;background:rgba(13,13,22,.82);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+  header .brand{display:flex;align-items:baseline;gap:13px;min-width:0}
+  header .mark{font-weight:700;letter-spacing:.24em;font-size:16px;color:var(--text)}
+  header .sub{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header .right{display:flex;align-items:center;gap:14px}
+  a.btn{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-decoration:none;
+    padding:6px 13px;border-radius:999px;border:1px solid #2a2a3a;transition:color .2s,border-color .2s}
+  a.btn:hover{color:var(--text);border-color:#4a4a60}
+  header .home{text-decoration:none;display:inline-flex;align-items:baseline}
+  header .home:hover .mark{color:#fff}
+  @media (max-width:680px){ header .sub{display:none} header .right{gap:10px} }
+
+  .wrap{max-width:920px;margin:0 auto;padding:24px 22px 40px}
+  h1.k{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text);margin:0}
+  .faint{color:var(--faint)}
+
+  /* ---- index ---- */
+  .ixhead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px}
+  a.btn-new{font-size:13px;font-weight:600;letter-spacing:.02em;text-decoration:none;padding:9px 16px;border-radius:999px;
+    border:1px solid #2a6b4a;background:#112a1e;color:var(--eng);transition:filter .2s}
+  a.btn-new:hover{filter:brightness(1.2)}
+  .slist{display:flex;flex-direction:column;gap:10px}
+  .srow{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--ring);border-radius:12px;
+    overflow:hidden;transition:border-color .2s,opacity .28s ease,max-height .28s ease,margin .28s ease,padding .28s ease;max-height:120px}
+  .srow:hover{border-color:#3a3a52}
+  .srow.removing{opacity:0;max-height:0;margin-top:-10px;border-color:transparent;pointer-events:none}
+  .srow-main{flex:1;min-width:0;display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit;
+    padding:14px 16px;border-radius:12px 0 0 12px}
+  .srow-main:focus-visible{outline:2px solid var(--eng);outline-offset:-2px}
+  .srow .nm{font-weight:600;font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srow .mt{font-size:12px;color:var(--dim);margin-top:3px}
+  .srow .sp{flex:1}
+  .srow .badge{font-size:11px;letter-spacing:.06em;color:var(--dim);border:1px solid var(--ring);border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .srow .badge.resp{color:var(--eng);border-color:#2a6b4a}
+  .srow .del{flex:none;align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    margin:0 10px 0 4px;padding:0;width:34px;height:34px;border-radius:999px;cursor:pointer;
+    font:inherit;font-size:12px;font-weight:600;letter-spacing:.03em;white-space:nowrap;
+    background:transparent;border:1px solid transparent;color:var(--faint);
+    transition:color .18s,border-color .18s,background .18s,width .18s,padding .18s}
+  .srow .del svg{width:15px;height:15px;flex:none;display:block}
+  .srow .del .lbl{display:none}
+  .srow .del:hover,.srow .del:focus-visible{color:var(--frust);border-color:#6b2a2a;background:#2a1414;outline:none}
+  .srow .del.armed,.srow .del.err{width:auto;padding:0 14px;color:var(--frust);border-color:#6b2a2a;background:#2a1414}
+  .srow .del.armed .lbl,.srow .del.err .lbl{display:inline}
+  .srow .del:disabled{cursor:default;opacity:.7}
+  .empty{background:var(--card);border:1px dashed var(--ring);border-radius:12px;padding:40px 24px;text-align:center;color:var(--dim)}
+  .empty a{color:var(--eng)}
+
+  /* ---- editor ---- */
+  .back{display:inline-block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);text-decoration:none;margin-bottom:12px}
+  .back:hover{color:var(--text)}
+  .ed-title{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0 0 16px}
+  .card{background:var(--card);border:1px solid var(--ring);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .field label .opt{text-transform:none;letter-spacing:0;color:var(--faint);font-weight:400}
+  .field input,.qtext,.qoptsta,select.qtype{background:#0a0a12;border:1px solid var(--ring);border-radius:9px;
+    padding:10px 12px;color:var(--text);font:inherit}
+  .field input:focus,.qtext:focus,.qoptsta:focus,select.qtype:focus{outline:none;border-color:#3a3a52}
+  .qh{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text);margin:26px 0 12px}
+  #qlist{display:flex;flex-direction:column;gap:12px}
+  .qcard{background:var(--card);border:1px solid var(--ring);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .qhead{display:flex;align-items:center;gap:10px}
+  .qtag{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--faint);min-width:26px}
+  select.qtype{padding:7px 10px;cursor:pointer}
+  .qhead .sp{flex:1}
+  .qbtn{width:30px;height:30px;border-radius:8px;border:1px solid var(--ring);background:#0a0a12;color:var(--dim);
+    font-size:14px;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+  .qbtn:hover:not(:disabled){color:var(--text);border-color:#4a4a60}
+  .qbtn:disabled{opacity:.3;cursor:not-allowed}
+  .qbtn.rm:hover:not(:disabled){color:var(--frust);border-color:#6b2a2a;background:#2a1414}
+  .qtext{width:100%}
+  .qopts{display:flex;flex-direction:column;gap:6px}
+  .qopts label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .qoptsta{width:100%;resize:vertical;min-height:54px;line-height:1.5}
+  .qfoot{display:flex;align-items:center;gap:10px}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.03em;color:var(--dim);
+    border:1px solid var(--ring);border-radius:999px;padding:6px 12px;cursor:pointer;user-select:none;background:#0a0a12;
+    transition:color .2s,border-color .2s}
+  .pill input{accent-color:var(--eng);margin:0;cursor:pointer}
+  .pill:has(input:checked){color:var(--text);border-color:#3a4a40}
+  button.ghost{font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:10px 16px;border-radius:10px;
+    border:1px dashed var(--ring);background:transparent;color:var(--dim);transition:color .2s,border-color .2s}
+  button.ghost:hover{color:var(--text);border-color:#4a4a60}
+  .addq{margin-top:12px;width:100%}
+  .savebar{display:flex;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap}
+  button.primary{font:inherit;font-weight:600;letter-spacing:.02em;cursor:pointer;padding:11px 22px;border-radius:999px;
+    border:1px solid #2a6b4a;background:#112a1e;color:var(--eng);transition:filter .2s}
+  button.primary:hover{filter:brightness(1.22)}
+  button:disabled{opacity:.42;cursor:not-allowed;filter:none}
+  .savemsg{font-size:13px;color:var(--dim)} .savemsg.ok{color:var(--eng)} .savemsg.err{color:var(--frust)}
+
+  /* ---- share & collect ---- */
+  .share{margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}
+  .shint{font-size:13px;color:var(--dim);margin:0 0 14px}
+  .arow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  a.lnk,button.lnk{font:inherit;font-size:13px;font-weight:600;letter-spacing:.03em;text-decoration:none;cursor:pointer;
+    padding:9px 16px;border-radius:999px;border:1px solid #2a6b4a;background:#112a1e;color:var(--eng)}
+  a.lnk.alt,button.lnk.alt{border-color:#2a2a3a;background:#0a0a12;color:var(--dim)}
+  button.lnk.del{border-color:#6b2a2a;background:#2a1414;color:var(--frust);margin-left:auto}
+  a.lnk:hover,button.lnk:hover{filter:brightness(1.2)}
+  #copyNote{font-size:12.5px;min-height:16px;margin:2px 0 0}
+  #copyNote.ok{color:var(--eng)} #copyNote.warn{color:var(--joy)}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 10px;margin-top:30px;color:var(--faint);font-size:13px;
+    display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  footer .flinks{display:flex;align-items:center;gap:22px}
+  footer .flinks a{color:var(--dim);text-decoration:none;transition:color .2s}
+  footer .flinks a:hover{color:var(--text)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<script src="/nav.js" data-sub="survey builder"></script>
+
+<div class="wrap">
+  <!-- ============ INDEX ============ -->
+  <section id="index" hidden>
+    <div class="ixhead">
+      <h1 class="k">Surveys</h1>
+      <a class="btn-new" href="/survey?id=new">+ New survey</a>
+    </div>
+    <div class="slist" id="slist"></div>
+  </section>
+
+  <!-- ============ EDITOR ============ -->
+  <section id="editor" hidden>
+    <a class="back" href="/survey">← all surveys</a>
+    <div class="ed-title" id="edTitle">New survey</div>
+
+    <div class="card">
+      <div class="field"><label for="fTitle">Survey title</label>
+        <input id="fTitle" placeholder="e.g. SpaceLoop — post-playtest" autocomplete="off"></div>
+      <div class="field"><label for="fDesc">Description <span class="opt">(optional — shown above the questions)</span></label>
+        <input id="fDesc" placeholder="Quick feedback after your session" autocomplete="off"></div>
+      <div class="field"><label for="fEmail">Email responses to <span class="opt">(your address — fills the player's “Email results” button)</span></label>
+        <input id="fEmail" type="email" placeholder="you@studio.com" autocomplete="off"></div>
+    </div>
+
+    <h2 class="qh">Questions</h2>
+    <div id="qlist"></div>
+    <button class="ghost addq" id="addQ" type="button">+ Add question</button>
+
+    <div class="savebar">
+      <button class="primary" id="saveBtn" type="button">Save survey</button>
+      <span class="savemsg" id="saveMsg"></span>
+    </div>
+
+    <!-- share & collect (existing surveys only) -->
+    <section class="share" id="share" hidden>
+      <h2 class="qh">Share &amp; collect</h2>
+      <p class="shint" id="respLine"></p>
+      <div class="arow">
+        <button class="lnk" id="copyLocal" type="button">⧉ Copy link</button>
+        <button class="lnk alt" id="copyPortable" type="button">⧉ Copy portable link</button>
+        <a class="lnk alt" id="dlDef" download>↓ Survey file</a>
+        <a class="lnk alt" id="openTake" target="_blank" rel="noopener">Open take page ↗</a>
+      </div>
+      <div class="arow">
+        <a class="lnk alt" id="dlRespJson" download>↓ Responses JSON</a>
+        <a class="lnk alt" id="dlRespCsv" download>↓ Responses CSV</a>
+        <button class="lnk del" id="delBtn" type="button">Delete survey</button>
+      </div>
+      <p id="copyNote"></p>
+    </section>
+  </section>
+
+  <footer>
+    <span class="cr">© 2026 PlayLens</span>
+    <nav class="flinks" aria-label="Legal">
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function E(tag, cls, txt){ const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function fmtDate(iso){ if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(); }
+
+const TYPES = [['likert5','Rating (1–5)'],['nps','Recommend (0–10)'],['single','Single choice'],
+  ['multi','Multiple choice'],['short','Short text'],['long','Long text'],['yesno','Yes / No']];
+const CHOICE = t => t === 'single' || t === 'multi';
+const STARTER = [
+  { type:'likert5', text:'How engaging was this session?', required:true },
+  { type:'single',  text:'How was the difficulty?', options:['Too easy','Just right','Too hard'], required:false },
+  { type:'long',    text:'What would you change?', required:false },
+];
+
+const params = new URLSearchParams(location.search);
+const routeId = params.get('id');
+let editingId = null;          // null while a brand-new survey is unsaved; else the survey id
+let questions = [];
+
+// ---------- UTF-8-safe base64url (for the portable #d= link) ----------
+function b64encodeObj(obj){
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+
+// ===================== INDEX =====================
+function showEmpty(box){
+  box.textContent = '';
+  const e = E('div','empty'); e.innerHTML = 'No surveys yet. <a href="/survey?id=new">Create your first →</a>';
+  box.appendChild(e);
+}
+function makeDelBtn(s, row, box){
+  const del = E('button','del'); del.type = 'button';
+  del.setAttribute('aria-label', 'Delete survey: ' + (s.title || 'untitled'));
+  del.title = 'Delete survey';
+  del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+    + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg><span class="lbl">Click again to delete</span>';
+  let armed = false, timer = null;
+  del.onclick = async e => {
+    e.preventDefault(); e.stopPropagation();
+    if (!armed){ armed = true; del.classList.add('armed'); timer = setTimeout(() => { armed = false; del.classList.remove('armed'); }, 3000); return; }
+    clearTimeout(timer);
+    del.disabled = true; del.querySelector('.lbl').textContent = 'Deleting…';
+    try{
+      const r = await fetch('/surveys/' + encodeURIComponent(s.id), { method: 'DELETE' });
+      if (!r.ok) throw new Error(r.status);
+      row.classList.add('removing');
+      const drop = () => { row.remove(); if (!box.querySelector('.srow')) showEmpty(box); };
+      row.addEventListener('transitionend', drop, { once: true });
+      setTimeout(drop, 400);
+    }catch(err){
+      del.disabled = false; armed = false; del.classList.remove('armed'); del.classList.add('err');
+      del.querySelector('.lbl').textContent = 'Failed — retry';
+      setTimeout(() => { del.classList.remove('err'); del.querySelector('.lbl').textContent = 'Click again to delete'; }, 3200);
+    }
+  };
+  return del;
+}
+async function loadIndex(){
+  $('index').hidden = false;
+  let list = [];
+  try{ list = (await (await fetch('/surveys')).json()).surveys || []; }catch(e){}
+  const box = $('slist');
+  if (!list.length){ showEmpty(box); return; }
+  box.textContent = '';
+  for (const s of list){
+    const row = E('div','srow');
+    const a = E('a','srow-main'); a.href = '/survey?id=' + encodeURIComponent(s.id);
+    const left = E('div'); left.style.minWidth = '0';
+    const nq = s.question_count || 0, nr = s.response_count || 0;
+    left.append(
+      E('div','nm', s.title || '(untitled survey)'),
+      E('div','mt', [nq + ' question' + (nq === 1 ? '' : 's'), fmtDate(s.updated_at || s.created_at)].filter(Boolean).join('  ·  ')),
+    );
+    const badge = E('span', 'badge' + (nr > 0 ? ' resp' : ''), nr > 0 ? (nr + ' response' + (nr === 1 ? '' : 's')) : 'no responses');
+    a.append(left, E('div','sp'), badge);
+    row.append(a, makeDelBtn(s, row, box));
+    box.appendChild(row);
+  }
+}
+
+// ===================== EDITOR =====================
+function normalize(qs){
+  return (qs || []).map((q, i) => ({
+    id: q.id || ('q' + (i + 1)),
+    type: q.type || 'short',
+    text: q.text || '',
+    options: Array.isArray(q.options) ? q.options.slice() : (CHOICE(q.type) ? ['Option 1','Option 2'] : undefined),
+    required: !!q.required,
+  }));
+}
+function nextQid(){ let k = 1; const used = new Set(questions.map(q => q.id)); while (used.has('q' + k)) k++; return 'q' + k; }
+function move(i, d){ const j = i + d; if (j < 0 || j >= questions.length) return; const t = questions[i]; questions[i] = questions[j]; questions[j] = t; renderQuestions(); }
+function iconBtn(txt, title, fn){ const b = E('button','qbtn', txt); b.type = 'button'; b.title = title; b.onclick = fn; return b; }
+
+function qcard(q, i){
+  const c = E('div','qcard');
+  const head = E('div','qhead');
+  const sel = document.createElement('select'); sel.className = 'qtype';
+  for (const [v, lab] of TYPES){ const o = document.createElement('option'); o.value = v; o.textContent = lab; if (v === q.type) o.selected = true; sel.appendChild(o); }
+  sel.onchange = () => { q.type = sel.value; if (CHOICE(q.type) && !q.options) q.options = ['Option 1','Option 2']; renderQuestions(); };
+  const up = iconBtn('↑','Move up', () => move(i, -1)), dn = iconBtn('↓','Move down', () => move(i, 1));
+  const rm = iconBtn('✕','Remove question', () => { questions.splice(i, 1); renderQuestions(); }); rm.classList.add('rm');
+  up.disabled = i === 0; dn.disabled = i === questions.length - 1;
+  head.append(E('span','qtag','Q' + (i + 1)), sel, E('span','sp'), up, dn, rm);
+  c.appendChild(head);
+
+  const txt = document.createElement('input'); txt.className = 'qtext'; txt.value = q.text || ''; txt.placeholder = 'Question text';
+  txt.oninput = () => { q.text = txt.value; };
+  c.appendChild(txt);
+
+  if (CHOICE(q.type)){
+    const wrap = E('div','qopts');
+    const ta = document.createElement('textarea'); ta.className = 'qoptsta';
+    ta.rows = Math.max(2, (q.options || []).length); ta.value = (q.options || []).join('\n'); ta.placeholder = 'Option 1\nOption 2\nOption 3';
+    ta.oninput = () => { q.options = ta.value.split('\n'); };
+    wrap.append(E('label', null, 'Options (one per line)'), ta);
+    c.appendChild(wrap);
+  }
+
+  const foot = E('div','qfoot');
+  const req = E('label','pill'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!q.required;
+  cb.onchange = () => { q.required = cb.checked; };
+  req.append(cb, document.createTextNode('Required'));
+  foot.appendChild(req);
+  c.appendChild(foot);
+  return c;
+}
+function renderQuestions(){
+  const box = $('qlist'); box.textContent = '';
+  questions.forEach((q, i) => box.appendChild(qcard(q, i)));
+  if (!questions.length){ const e = E('div','empty','No questions yet — add one below.'); box.appendChild(e); }
+}
+
+function collectPayload(){
+  return {
+    title: $('fTitle').value.trim(),
+    description: $('fDesc').value.trim(),
+    result_email: $('fEmail').value.trim(),
+    questions: questions.map(q => {
+      const o = { id: q.id, type: q.type, text: (q.text || '').trim(), required: !!q.required };
+      if (CHOICE(q.type)) o.options = (q.options || []).map(s => s.trim()).filter(Boolean);
+      return o;
+    }),
+  };
+}
+function flash(text, kind){ const m = $('saveMsg'); m.textContent = text; m.className = 'savemsg' + (kind ? ' ' + kind : ''); }
+
+async function save(){
+  const payload = collectPayload();
+  if (!payload.title){ flash('Add a title first', 'err'); $('fTitle').focus(); return; }
+  if (!payload.questions.length){ flash('Add at least one question', 'err'); return; }
+  if (payload.result_email) localStorage.setItem('playlens_survey_email', payload.result_email);
+  flash('Saving…');
+  try{
+    if (editingId){
+      const r = await fetch('/surveys/' + encodeURIComponent(editingId), { method: 'PUT',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      flash('Saved ✓', 'ok'); refreshShare();
+    } else {
+      const r = await fetch('/surveys', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const { id } = await r.json();
+      location.href = '/survey?id=' + encodeURIComponent(id);   // reload at saved id → share links + responses appear
+    }
+  }catch(e){ flash('Save failed (' + e.message + ')', 'err'); }
+}
+
+function setNote(text, kind){ const n = $('copyNote'); n.textContent = text; n.className = kind || ''; }
+async function copy(text, okNote){
+  try{ await navigator.clipboard.writeText(text); setNote(okNote, 'ok'); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); setNote(okNote, 'ok'); }catch(_){ setNote('Copy failed — select and copy manually: ' + text); }
+    ta.remove();
+  }
+}
+function refreshShare(){
+  if (!editingId){ $('share').hidden = true; return; }
+  $('share').hidden = false;
+  $('openTake').href = location.origin + '/survey/take?id=' + encodeURIComponent(editingId);
+  $('dlDef').href = '/surveys/' + encodeURIComponent(editingId) + '/export.json';
+  $('dlDef').download = editingId + '.json';
+  $('dlRespJson').href = '/surveys/' + encodeURIComponent(editingId) + '/responses.json';
+  $('dlRespCsv').href = '/surveys/' + encodeURIComponent(editingId) + '/responses.csv';
+  fetch('/surveys/' + encodeURIComponent(editingId) + '/responses').then(r => r.json()).then(d => {
+    const n = (d.responses || []).length;
+    $('respLine').textContent = n + ' response' + (n === 1 ? '' : 's')
+      + ' collected on this machine. Remote takers (portable link / file) export + email their answers instead.';
+  }).catch(() => { $('respLine').textContent = 'Share this survey, then collect responses here or by email.'; });
+}
+
+function wireShare(){
+  $('copyLocal').onclick = () => { if (editingId) copy($('openTake').href, 'Link copied — anyone who can reach this machine can open it.'); };
+  $('copyPortable').onclick = () => {
+    const def = collectPayload();
+    const url = location.origin + '/survey/take#d=' + b64encodeObj({ title: def.title, description: def.description, result_email: def.result_email, questions: def.questions });
+    if (url.length > 8000){ setNote('This survey is large — the link may be too long for some apps. Use “Survey file” to share it instead.', 'warn'); return; }
+    copy(url, 'Portable link copied — it carries the whole survey, works offline, and needs no server.');
+  };
+  const del = $('delBtn'); let armed = false;
+  del.onclick = async () => {
+    if (!editingId) return;
+    if (!armed){ armed = true; del.textContent = 'Click again to delete'; setTimeout(() => { armed = false; del.textContent = 'Delete survey'; }, 3000); return; }
+    del.disabled = true; del.textContent = 'Deleting…';
+    try{ await fetch('/surveys/' + encodeURIComponent(editingId), { method: 'DELETE' }); location.href = '/survey'; }
+    catch(e){ del.disabled = false; del.textContent = 'Delete failed — retry'; }
+  };
+}
+
+async function startEditor(id){
+  $('editor').hidden = false;
+  $('addQ').onclick = () => { questions.push({ id: nextQid(), type: 'likert5', text: '', required: false }); renderQuestions(); };
+  $('saveBtn').onclick = save;
+  wireShare();
+  if (id === 'new'){
+    editingId = null;
+    $('edTitle').textContent = 'New survey';
+    $('fEmail').value = localStorage.getItem('playlens_survey_email') || '';
+    questions = normalize(STARTER);
+    renderQuestions(); $('share').hidden = true;
+    return;
+  }
+  let doc;
+  try{ const r = await fetch('/surveys/' + encodeURIComponent(id)); if (!r.ok) throw new Error(r.status); doc = await r.json(); }
+  catch(e){ $('edTitle').textContent = 'Survey not found'; return; }
+  editingId = doc.id;
+  $('edTitle').textContent = 'Edit survey';
+  $('fTitle').value = doc.title || ''; $('fDesc').value = doc.description || ''; $('fEmail').value = doc.result_email || '';
+  questions = normalize(doc.questions);
+  renderQuestions(); refreshShare();
+}
+
+if (routeId) startEditor(routeId); else loadIndex();
+</script>
+</body>
+</html>

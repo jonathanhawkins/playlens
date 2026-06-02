@@ -4,7 +4,7 @@ Connects to the server, sends a bookmark, collects messages for a few seconds,
 and verifies affect updates + at least one moment flow back. Exits non-zero on
 failure so it can gate CI / a run script.
 
-    PLAYLENS_MOCK=1 .venv/bin/python -m uvicorn server:app --port 8765 &
+    PLAYLENS_MOCK=1 .venv/bin/python -m uvicorn server:app --port 9765 &
     .venv/bin/python tests/smoke_ws.py
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ import sys
 
 import websockets
 
-URL = "ws://127.0.0.1:8765/ws"
+URL = "ws://127.0.0.1:9765/ws"
 
 
 async def connect_with_retry(timeout: float = 8.0):

@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayLens · train</title>
+<style>
+  :root{ --bg:#07070c; --card:#0e0e16; --ring:#23232e; --eng:#39d98a; --frust:#e0492f; --joy:#f2c14e; --text:#e8e8f0;
+    --dim:#9a9ab0; --line:#1c1c28; --faint:#6b6b80; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  header{position:sticky;top:0;z-index:10;height:52px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 22px;background:rgba(13,13,22,.82);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+  header .brand{display:flex;align-items:baseline;gap:13px;min-width:0}
+  header .mark{font-weight:700;letter-spacing:.24em;font-size:16px}
+  header .sub{font-size:12px;color:var(--faint)}
+  header .right{display:flex;align-items:center;gap:14px}
+  a.btn{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-decoration:none;
+    padding:6px 13px;border-radius:999px;border:1px solid #2a2a3a;transition:color .2s,border-color .2s}
+  a.btn:hover,a.btn.on{color:var(--text);border-color:#4a4a60}
+  a.btn.on{color:var(--eng);border-color:#2a6b4a;background:#112a1e}
+  .wrap{max-width:1000px;margin:0 auto;padding:26px 22px 60px}
+  h1.k{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px}
+  .lead{color:var(--dim);margin:0 0 22px;max-width:70ch}
+  .card{background:var(--card);border:1px solid var(--ring);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+  .card h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 14px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media (max-width:680px){ .stats{grid-template-columns:1fr 1fr} }
+  .stat{background:#0a0a12;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .stat .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+  .stat .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-top:3px}
+  .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  button.btn2,a.btn2{font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;
+    padding:9px 16px;border-radius:999px;border:1px solid #2a6b4a;background:#112a1e;color:var(--eng);transition:filter .2s}
+  button.btn2.alt,a.btn2.alt{border-color:#2a2a3a;background:#0a0a12;color:var(--dim)}
+  button.btn2:hover,a.btn2:hover{filter:brightness(1.25)}
+  button.btn2:disabled{opacity:.55;cursor:default}
+  input.num{width:78px;font:inherit;background:#0a0a12;border:1px solid var(--ring);border-radius:8px;color:var(--text);padding:7px 9px}
+  .hint{color:var(--faint);font-size:12px}
+  .warn{color:var(--joy);font-size:13px}
+  /* metrics */
+  .mtable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .mtable th,.mtable td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);font-size:13px}
+  .mtable th:first-child,.mtable td:first-child{text-align:left;color:var(--dim)}
+  .mtable thead th{color:var(--faint);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+  .lift{font-size:22px;font-weight:700}
+  .lift.pos{color:var(--eng)} .lift.neg{color:var(--frust)}
+  .pill{font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--ring);border-radius:999px;padding:3px 9px;color:var(--dim)}
+  /* live correction */
+  .toggle{position:relative;width:46px;height:26px;flex:none;border-radius:999px;background:#26263a;border:1px solid var(--ring);cursor:pointer;transition:background .2s}
+  .toggle.on{background:#1c5238;border-color:#2a6b4a}
+  .toggle .knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#cfcfdd;transition:left .2s}
+  .toggle.on .knob{left:22px;background:var(--eng)}
+  .liveread{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:680px){ .liveread{grid-template-columns:1fr} }
+  .liveread .box{background:#0a0a12;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .liveread .box h3{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+  .bars .b{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px}
+  .bars .b .nm{width:42px;color:var(--dim)}
+  .bars .b .track{flex:1;height:8px;background:#161620;border-radius:5px;overflow:hidden}
+  .bars .b .fill{display:block;height:100%;width:0;border-radius:5px;transition:width .35s}
+  .bars .b .v{width:34px;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* ---- accuracy scorecard (the sales view) ---- */
+  .hero{display:flex;align-items:center;justify-content:center;gap:30px;padding:8px 0 22px;flex-wrap:wrap}
+  .heroside{text-align:center;min-width:120px}
+  .heroside .hnum{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+    background:linear-gradient(180deg,#7df0b6,#39d98a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .heroside .hnum.dim{background:none;-webkit-text-fill-color:#8a8aa0;color:#8a8aa0}
+  .heroside .hlbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-top:9px}
+  .herovs{text-align:center;min-width:130px}
+  .liftpill{display:inline-block;font-size:16px;font-weight:700;padding:8px 16px;border-radius:999px;
+    border:1px solid var(--ring);font-variant-numeric:tabular-nums;transition:all .3s}
+  .liftpill.pos{color:var(--eng);border-color:#2a6b4a;background:#0f241a;box-shadow:0 0 22px rgba(57,217,138,.22)}
+  .liftpill.neg{color:var(--frust);border-color:#6b2a2a;background:#241312}
+  .liftpill.even{color:var(--dim)}
+  .herovs .hsub{font-size:11px;color:var(--faint);margin-top:10px;letter-spacing:.04em}
+  .axisbars{display:flex;flex-direction:column;gap:15px;margin:8px 0 4px}
+  .abar{display:grid;grid-template-columns:58px 1fr;gap:14px;align-items:center}
+  .abar .alab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+  .abar .pair{display:flex;flex-direction:column;gap:6px}
+  .abar .b{display:flex;align-items:center;gap:10px}
+  .abar .b .who{width:50px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .abar .b .track{flex:1;height:10px;background:#15151f;border-radius:6px;overflow:hidden}
+  /* width is set inline to the accuracy %; the fill grows from 0 via a CSS keyframe each render
+     (no requestAnimationFrame timing to race with rapid re-renders) */
+  .abar .b .fill{display:block;height:100%;border-radius:6px;transform-origin:left center;animation:growbar .9s cubic-bezier(.22,1,.36,1)}
+  @keyframes growbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  /* bar color is set inline per-axis (Eng green / Frust red / Joy yellow) — model full, Claude dimmed */
+  .abar .b .pct{width:50px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--text)}
+  .abar .b .pct.dim{color:var(--faint)}
+  .metaline{font-size:12px;color:var(--faint);text-align:center;margin-top:10px}
+  @keyframes cardflash{0%{box-shadow:0 0 0 0 rgba(57,217,138,0)}28%{box-shadow:0 0 0 2px rgba(57,217,138,.55)}100%{box-shadow:0 0 0 0 rgba(57,217,138,0)}}
+  .card.flash{animation:cardflash 1s ease}
+  .rawmae{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  .rawmae>summary{cursor:pointer;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);list-style:none}
+  .rawmae>summary::-webkit-details-marker{display:none}
+  .rawmae>summary::before{content:"▸ ";color:var(--faint)}
+  .rawmae[open]>summary::before{content:"▾ "}
+  .rawmae>summary:hover{color:var(--text)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<script src="/nav.js" data-sub="train · the local model"></script>
+
+<div class="wrap">
+  <h1 class="k">Train the affect model</h1>
+  <p class="lead">Train the small on-device model that learns to correct Claude from your labeled sessions
+    (engagement / frustration / joy + states). It's numpy-only — training takes a second. Use synthetic data
+    to see the pipeline work before you've labeled enough real sessions.</p>
+
+  <div class="card">
+    <h2>Your data</h2>
+    <div class="stats" id="stats">
+      <div class="stat"><div class="v" id="stSessions">–</div><div class="l">sessions</div></div>
+      <div class="stat"><div class="v" id="stLabeled">–</div><div class="l">labeled</div></div>
+      <div class="stat"><div class="v" id="stConsent">–</div><div class="l">consented</div></div>
+      <div class="stat"><div class="v" id="stRows">–</div><div class="l">training rows</div></div>
+    </div>
+    <div style="margin-top:14px" class="row">
+      <a class="btn2 alt" href="/training/export.jsonl" download>↓ Download dataset (JSONL)</a>
+      <span class="hint" id="dataHint"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Train</h2>
+    <div class="row">
+      <button class="btn2" id="trainReal">Train on labeled data</button>
+      <span class="hint">uses every consented, labeled session</span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn2 alt" id="trainSynth">Train on synthetic</button>
+      <input class="num" id="synthN" type="number" min="50" max="5000" step="50" value="500">
+      <span class="hint">rows — proves the pipeline + math without real data</span>
+    </div>
+    <div id="trainMsg" class="warn" style="margin-top:12px" hidden></div>
+  </div>
+
+  <div class="card" id="resultCard" hidden>
+    <h2>Accuracy vs Claude <span class="pill" id="resOrigin"></span></h2>
+    <div class="hero">
+      <div class="heroside"><div class="hnum" id="heroModel">–</div><div class="hlbl">PlayLens model</div></div>
+      <div class="herovs"><div class="liftpill" id="liftPill">–</div><div class="hsub">agreement with human truth</div></div>
+      <div class="heroside"><div class="hnum dim" id="heroClaude">–</div><div class="hlbl">Claude alone</div></div>
+    </div>
+    <div class="axisbars" id="axisbars"></div>
+    <div class="metaline" id="resMeta"></div>
+    <details class="rawmae">
+      <summary>Raw error (MAE — lower is better)</summary>
+      <table class="mtable" style="margin-top:10px">
+        <thead><tr><th>axis</th><th>model MAE</th><th>Claude MAE</th></tr></thead>
+        <tbody id="maeBody"></tbody>
+      </table>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>Live correction</h2>
+    <div class="row">
+      <div class="toggle" id="toggle"><div class="knob"></div></div>
+      <div>
+        <div id="toggleLabel" style="font-weight:600">Off</div>
+        <div class="hint" id="modelMeta">no model trained yet</div>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:12px">When on, the trained model runs every tick in the live pipeline and its read is shown below
+      next to Claude's. Claude's raw read stays the recorded label (so training data isn't polluted) — the model rides alongside.</p>
+    <div class="liveread">
+      <div class="box"><h3>Claude (teacher)</h3><div class="bars" id="claudeBars"></div></div>
+      <div class="box"><h3>Model (corrected)</h3><div class="bars" id="modelBars"></div></div>
+    </div>
+    <div class="hint" id="liveNote" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const AX = [['eng','Eng','var(--eng)'],['frust','Frust','var(--frust)'],['joy','Joy','var(--joy)']];
+const pct = v => v==null ? '–' : Math.round(v*100);
+const f4 = v => (v==null || (typeof v==='number'&&isNaN(v))) ? 'n/a' : Number(v).toFixed(4);
+
+// Color each bar by EMOTION (matches the HUD ring): Eng green, Frust red, Joy yellow.
+// The model reads at full color; Claude (the teacher) reads dimmed, so the two layers stay distinct.
+function buildBars(box, dim){
+  box.innerHTML = '';
+  const els = {};
+  for (const [k,label,color] of AX){
+    const b = document.createElement('div'); b.className='b';
+    b.innerHTML = `<span class="nm">${label}</span><span class="track"><span class="fill" style="background:${color};${dim?'opacity:.4':''}"></span></span><span class="v">–</span>`;
+    box.appendChild(b);
+    els[k] = { fill:b.querySelector('.fill'), v:b.querySelector('.v') };
+  }
+  return els;
+}
+const claudeEls = buildBars($('claudeBars'), true);   // teacher — dimmed
+const modelEls = buildBars($('modelBars'), false);    // our model — full color
+function setBars(els, scores){
+  for (const [k] of AX){
+    const v = scores ? scores[k] : null;
+    els[k].fill.style.width = (v==null?0:Math.round(v*100))+'%';
+    els[k].v.textContent = pct(v);
+  }
+}
+
+// MAE is error on a 0..1 scale, so (1 - MAE) reads as "agreement with the human label" — the
+// sales-friendly framing. Returns a 0..100 number, or null when there's no gold for that axis.
+const acc = mae => (mae==null || (typeof mae==='number'&&isNaN(mae))) ? null : Math.max(0, Math.min(100, (1-mae)*100));
+const accTxt = a => a==null ? '–' : a.toFixed(1)+'%';
+// Bars zoom to a 60–100% window so the model-vs-Claude gap is visually obvious (useful models
+// live up here); the exact accuracy stays in the % label, so nothing is hidden.
+const BAR_FLOOR = 60;
+const barW = a => a==null ? 0 : Math.max(0, Math.min(100, ((a - BAR_FLOOR) / (100 - BAR_FLOOR)) * 100));
+
+function renderMetrics(m, origin){
+  if (!m){ return; }
+  $('resultCard').hidden = false;
+  $('resOrigin').textContent = origin || m.origin || '';
+
+  // highlight the train-mode button that produced THIS result (active = solid green, other = alt/gray)
+  const isSynth = String(origin || m.origin || '').toLowerCase().includes('synth');
+  $('trainReal').classList.toggle('alt', isSynth);
+  $('trainSynth').classList.toggle('alt', !isSynth);
+
+  // hero: overall accuracy, model vs Claude
+  const mo = acc(m.axis_mae_overall), co = acc(m.teacher_mae_overall);
+  $('heroModel').textContent = accTxt(mo);
+  $('heroClaude').textContent = accTxt(co);
+
+  // lift pill (points of accuracy = lift * 100)
+  const lift = m.lift, lp = $('liftPill');
+  if (lift==null || isNaN(lift)){ lp.textContent = 'n/a'; lp.className = 'liftpill even'; }
+  else {
+    const pts = lift*100, pos = pts>0.05, neg = pts<-0.05;
+    lp.className = 'liftpill ' + (pos?'pos':(neg?'neg':'even'));
+    lp.textContent = pos ? ('▲ +'+pts.toFixed(1)+' pts')
+                   : neg ? ('▼ '+Math.abs(pts).toFixed(1)+' pts')
+                   : '≈ even';
+  }
+
+  // per-axis comparison bars (animate widths on next frame)
+  const am = m.axis_mae||{}, tm = m.teacher_mae||{};
+  const box = $('axisbars'); box.innerHTML = '';
+  for (const [k,label,color] of AX){
+    const ma = acc(am[k]), ca = acc(tm[k]);
+    const row = document.createElement('div'); row.className = 'abar';
+    row.innerHTML = `<div class="alab">${label}</div>
+      <div class="pair">
+        <div class="b"><span class="who">model</span><span class="track"><span class="fill" style="width:${barW(ma)}%;background:${color};box-shadow:0 0 8px ${color}"></span></span><span class="pct">${accTxt(ma)}</span></div>
+        <div class="b"><span class="who">Claude</span><span class="track"><span class="fill" style="width:${barW(ca)}%;background:${color};opacity:.4"></span></span><span class="pct dim">${accTxt(ca)}</span></div>
+      </div>`;
+    box.appendChild(row);
+  }
+
+  const f1 = (m.state_f1==null||isNaN(m.state_f1)) ? 'n/a' : Number(m.state_f1).toFixed(2);
+  $('resMeta').textContent = `eval = ${m.split||'–'} · n=${m.n_eval??'–'} · state F1 ${f1} · ${m.n_rows??'–'} rows (${m.n_gold??'–'} gold)`;
+
+  // raw MAE table (the technical detail, tucked away)
+  const body = $('maeBody'); body.textContent='';
+  for (const [k,label] of AX){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${label}</td><td>${f4(am[k])}</td><td>${f4(tm[k])}</td>`;
+    body.appendChild(tr);
+  }
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><b>overall</b></td><td><b>${f4(m.axis_mae_overall)}</b></td><td><b>${f4(m.teacher_mae_overall)}</b></td>`;
+  body.appendChild(tr);
+}
+
+async function loadStatus(){
+  let s;
+  try{ s = await (await fetch('/train/status')).json(); }catch(e){ return; }
+  const d = s.dataset||{};
+  $('stSessions').textContent = d.sessions ?? '–';
+  $('stLabeled').textContent = d.labeled_sessions ?? '–';
+  $('stConsent').textContent = d.consented_sessions ?? '–';
+  $('stRows').textContent = d.training_rows ?? '–';
+  $('dataHint').textContent = (d.training_rows||0)===0
+    ? 'No labeled+consented rows yet — record & label a session in /live + /review, or train on synthetic below.'
+    : '';
+  // model toggle + meta
+  const model = s.model||{};
+  setToggle(model.enabled);
+  if (model.loaded){
+    const meta = model.meta||{};
+    $('modelMeta').textContent = `model loaded · ${meta.n_train??'?'} train rows · ${meta.n_features??'?'} features · blend ${model.blend}`;
+  } else {
+    $('modelMeta').textContent = 'no model trained yet';
+  }
+  // Only populate the scorecard from polling on the FIRST load (resultCard still hidden).
+  // After that, train() updates it — re-rendering every 5s would restart the bar animation.
+  if (s.metrics && $('resultCard').hidden) renderMetrics(s.metrics, s.metrics.origin);
+}
+
+let toggleOn = false;
+function setToggle(on){
+  toggleOn = !!on;
+  $('toggle').classList.toggle('on', toggleOn);
+  $('toggleLabel').textContent = toggleOn ? 'On — correcting live' : 'Off';
+}
+$('toggle').onclick = async () => {
+  try{
+    const s = await (await fetch('/model/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!toggleOn})})).json();
+    setToggle(s.enabled);
+    if (s.blocked) $('liveNote').textContent = "Can't enable live correction: " + (s.reason || 'model has not passed the quality gate') + '.';
+    else $('liveNote').textContent = '';
+  }catch(e){}
+};
+
+async function train(source){
+  const btnR=$('trainReal'), btnS=$('trainSynth'), msg=$('trainMsg');
+  btnR.disabled = btnS.disabled = true;
+  msg.hidden = false; msg.textContent = 'Training…';
+  // Synthetic data is deterministic per seed — vary it each run so repeated clicks visibly
+  // produce a fresh draw/result instead of looking frozen. Real training stays reproducible.
+  const body = source==='synth'
+    ? {source:'synth', n:parseInt($('synthN').value,10)||500, seed:Math.floor(Math.random()*1e6)}
+    : {source:'real'};
+  try{
+    const r = await (await fetch('/train/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    if (r.ok){
+      renderMetrics(r.metrics, source); loadStatus();
+      msg.textContent = r.promoted
+        ? 'Trained ✓ — promoted to the live model'
+        : 'Trained ✓ — kept as candidate, NOT live (' + (r.reason || 'did not pass the quality gate') + ')';
+      // make it obvious something changed: scroll the scorecard into view + flash it
+      const rc = $('resultCard');
+      rc.scrollIntoView({behavior:'smooth', block:'nearest'});
+      rc.classList.remove('flash'); void rc.offsetWidth; rc.classList.add('flash');
+    } else { msg.textContent = r.reason || 'training failed'; }
+  }catch(e){ msg.textContent = 'training failed'; }
+  setTimeout(()=>{ msg.hidden = true; }, 6000);
+  btnR.disabled = btnS.disabled = false;
+}
+$('trainReal').onclick = () => train('real');
+$('trainSynth').onclick = () => train('synth');
+
+// live Claude-vs-model readout from the debug feed
+async function poll(){
+  try{
+    const d = await (await fetch('/debug/state.json')).json();
+    const L = d.last||{};
+    // A read is only "live" if the feed is running AND the read is fresh. Otherwise the
+    // last read is stale — clear BOTH columns so we never show stale Claude data next to an
+    // empty model column (which read as "the model is broken").
+    const live = d.running && d.age_s != null && d.age_s <= 6;
+    if (!live){
+      setBars(claudeEls, null); setBars(modelEls, null);
+      $('liveNote').textContent = d.mode==='mock'
+        ? 'Live readout needs LIVE mode (mock has no model inference).'
+        : 'Feed paused — press Start in /debug or the HUD to see live Claude + model reads.';
+      return;
+    }
+    setBars(claudeEls, (L.eng!=null)?L:null);     // Claude reads every live tick
+    if (L.model){                                  // model rides along only when correction is on
+      setBars(modelEls, L.model);
+      $('liveNote').textContent = '';
+    } else {
+      setBars(modelEls, null);
+      $('liveNote').textContent = toggleOn
+        ? 'Correction on — the model read appears on the next tick…'
+        : 'Turn on live correction (above) to see the model read here.';
+    }
+  }catch(e){}
+}
+loadStatus(); poll();
+setInterval(poll, 1000);
+setInterval(loadStatus, 5000);
+</script>
+</body>
+</html>

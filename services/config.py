@@ -33,3 +33,16 @@ SESSION_MINUTES = float(os.getenv("SESSION_MINUTES", "60"))
 
 # Run the canned demo feed instead of real webcam/mic/Claude.
 MOCK = _flag("PLAYLENS_MOCK")
+
+# Trained-model post-correction (Phase 2). When enabled and a model artifact exists,
+# the live affect loop runs the local model alongside Claude. MODEL_CORRECT is the
+# startup default; it can be toggled at runtime from the /train page.
+import os.path as _osp  # noqa: E402
+
+MODEL_PATH = os.getenv("PLAYLENS_MODEL_PATH",
+                       _osp.join(_osp.dirname(_osp.abspath(__file__)), "training", "model.json"))
+MODEL_CORRECT = _flag("PLAYLENS_MODEL_CORRECT")          # start with correction on?
+# How much the model corrects Claude: corrected = (1-blend)*claude + blend*model.
+# Default 0.4 = a gentle nudge (mostly Claude). Full replacement (1.0) is only safe once the
+# model is trained on real data and clearly beats Claude.
+MODEL_BLEND = max(0.0, min(1.0, float(os.getenv("PLAYLENS_MODEL_BLEND", "0.4"))))

@@ -44,5 +44,5 @@ openscad -o cradle_v0.stl cradle_v0.scad        # headless
 ## Mount (v0 wedge)
 
 Stick 3M VHB / double-sided foam tape to the angled face, press the board on
-(AMOLED out, USB-C exiting downward), route the cable down the back. Holds solid
+(screen out, USB-C exiting downward), route the cable down the back. Holds solid
 for a demo, reversible after. Reserve a printer slot early — the queue fills up.

@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayLens · live studio</title>
+<style>
+  :root{ --bg:#07070c; --card:#0e0e16; --ring:#23232e; --eng:#39d98a; --frust:#e0492f; --joy:#f2c14e; --text:#e8e8f0;
+    --dim:#9a9ab0; --line:#1c1c28; --faint:#6b6b80; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+
+  /* ---- topbar (matches the HUD) ---- */
+  header{position:sticky;top:0;z-index:10;height:52px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 22px;background:rgba(13,13,22,.82);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+  header .brand{display:flex;align-items:baseline;gap:13px;min-width:0}
+  header .mark{font-weight:700;letter-spacing:.24em;font-size:16px;color:var(--text)}
+  header .sub{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header .right{display:flex;align-items:center;gap:14px}
+  #badge{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  #badge::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--faint);transition:background .3s,box-shadow .3s}
+  #badge.run::before{background:var(--eng);box-shadow:0 0 8px var(--eng)}
+  #badge.pause::before{background:var(--joy);box-shadow:0 0 8px rgba(242,193,78,.6)}
+  a.btn{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-decoration:none;
+    padding:6px 13px;border-radius:999px;border:1px solid #2a2a3a;transition:color .2s,border-color .2s}
+  a.btn:hover{color:var(--text);border-color:#4a4a60}
+  header .home{text-decoration:none;display:inline-flex;align-items:baseline}
+  header .home:hover .mark{color:#fff}
+  @media (max-width:680px){ header .sub{display:none} header .right{gap:10px} a.btn{padding:6px 10px} }
+
+  .wrap{max-width:1120px;margin:0 auto;padding:24px 22px 48px}
+  .card{background:var(--card);border:1px solid var(--ring);border-radius:14px;padding:18px}
+  h1.k{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text);margin:0 0 14px}
+
+  /* ---- setup ---- */
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+  .field{flex:1;min-width:220px;display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .field input{background:#0a0a12;border:1px solid var(--ring);border-radius:9px;padding:10px 12px;color:var(--text);font:inherit}
+  .field input:focus{outline:none;border-color:#3a3a52}
+  .field select{background:#0a0a12;border:1px solid var(--ring);border-radius:9px;padding:10px 12px;color:var(--text);font:inherit;cursor:pointer}
+  .field select:focus{outline:none;border-color:#3a3a52}
+  .lbl-opt{text-transform:none;letter-spacing:0;color:var(--faint)}
+  button.primary,button.danger{font:inherit;font-weight:600;letter-spacing:.02em;cursor:pointer;padding:11px 20px;
+    border-radius:999px;border:1px solid #2a6b4a;background:#112a1e;color:var(--eng);transition:filter .2s}
+  button.primary:hover{filter:brightness(1.22)}
+  button.danger{border-color:#6b2a2a;background:#2a1414;color:var(--frust)}
+  button:disabled{opacity:.42;cursor:not-allowed;filter:none}
+  .hint{color:var(--dim);font-size:12.5px;line-height:1.6;margin-top:14px}
+  .hint b{color:#c8c8d8;font-weight:600}
+  #setupMsg{color:var(--joy);font-size:13px;min-height:18px;margin-top:10px}
+
+  /* ---- studio ---- */
+  #rec{width:100%;aspect-ratio:16/9;display:block;background:#000;border:1px solid var(--ring);border-radius:12px}
+  .controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 4px}
+  .pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.03em;color:var(--dim);
+    border:1px solid var(--ring);border-radius:999px;padding:6px 12px;cursor:pointer;user-select:none;background:#0a0a12;
+    transition:color .2s,border-color .2s}
+  .pill input{accent-color:var(--eng);margin:0;cursor:pointer}
+  .pill:has(input:checked){color:var(--text);border-color:#3a4a40}
+  .pill:has(input:disabled){opacity:.45;cursor:not-allowed}
+  .grp{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .grp .gl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-right:2px}
+  .spacer{flex:1 1 40px}
+  #camNote{color:var(--joy);font-size:12.5px;margin:6px 0 0;min-height:16px}
+
+  .chartwrap{margin-top:18px}
+  .legend{display:flex;gap:18px;font-size:11px;letter-spacing:.06em;color:var(--dim);margin-bottom:8px;text-transform:uppercase}
+  .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  #chart{width:100%;height:170px;display:block;border:1px solid var(--ring);border-radius:10px;background:#0b0b13}
+
+  /* ---- after recording ---- */
+  .after{margin-top:18px}
+  .after video{width:100%;max-height:62vh;border-radius:11px;background:#000;border:1px solid var(--ring);display:block}
+  .arow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:13px}
+  a.lnk{font-size:13px;font-weight:600;letter-spacing:.03em;text-decoration:none;padding:9px 16px;border-radius:999px;
+    border:1px solid #2a6b4a;background:#112a1e;color:var(--eng)}
+  a.lnk.alt{border-color:#2a2a3a;background:#0a0a12;color:var(--dim)}
+  a.lnk:hover{filter:brightness(1.2)}
+  .savemsg{font-size:13px;color:var(--dim)}
+  .savemsg.ok{color:var(--eng)} .savemsg.err{color:var(--frust)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="nav-actions" hidden><span id="badge">connecting…</span></div>
+<script src="/nav.js" data-sub="live studio · record · analyze · review"></script>
+
+<div class="wrap">
+  <!-- ================= SETUP ================= -->
+  <section class="card setup" id="setup">
+    <h1 class="k">New recording</h1>
+    <div class="row">
+      <div class="field"><label for="sessName">Session name</label>
+        <input id="sessName" placeholder="e.g. SpaceLoop alpha — Jordan" autocomplete="off"></div>
+      <div class="field"><label for="sessDomain">What are they watching / playing?</label>
+        <input id="sessDomain" placeholder="game · website · video · training module…" autocomplete="off"></div>
+      <div class="field"><label for="sessSurvey">Post-session survey <span class="lbl-opt">(optional)</span></label>
+        <select id="sessSurvey"><option value="">— none —</option></select></div>
+      <button class="primary" id="shareBtn">Share screen + camera</button>
+    </div>
+    <div id="setupMsg"></div>
+    <p class="hint">
+      You'll pick what to capture (a game window, a browser tab, or your whole screen) and grant camera access.
+      Your face is composited as a corner overlay on the recording. <b>For sound from the thing you're watching</b>
+      (a video, a web game), share a <b>Chrome&nbsp;tab</b> and tick <b>“Share tab audio”</b> in the picker — macOS
+      can't capture whole-screen system audio. Your mic is always available. Nothing is recorded until you press Record.
+      <b>Attach a survey</b> above to prompt the player for feedback the moment they finish — build them under
+      <a href="/survey" style="color:var(--eng)">Surveys</a>.
+    </p>
+  </section>
+
+  <!-- ================= STUDIO ================= -->
+  <section id="studio" hidden>
+    <div class="card">
+      <canvas id="rec" width="1280" height="720"></canvas>
+      <div class="controls">
+        <button class="primary" id="recordBtn" disabled>⏺ Record</button>
+        <button class="danger" id="stopBtn" disabled>⏹ Stop</button>
+        <button id="calibrateBtn" title="Have the player sit relaxed with a neutral face, then click — Claude scores expression relative to their resting face.">🎯 Calibrate neutral</button>
+        <div class="spacer"></div>
+        <div class="grp"><span class="gl">overlays</span>
+          <label class="pill"><input type="checkbox" id="tgFacePip">Face cam</label>
+          <label class="pill"><input type="checkbox" id="tgFaceMesh">Face mesh</label>
+          <label class="pill"><input type="checkbox" id="tgBodyPose">Body pose</label>
+          <label class="pill"><input type="checkbox" id="tgAffectBars">Affect bars</label>
+          <label class="pill"><input type="checkbox" id="tgCaption">Caption</label>
+          <label class="pill"><input type="checkbox" id="tgSparkline">Sparkline</label>
+        </div>
+        <div class="grp"><span class="gl">audio</span>
+          <label class="pill"><input type="checkbox" id="tgAudioMic">Mic</label>
+          <label class="pill"><input type="checkbox" id="tgAudioSys">Content</label>
+        </div>
+      </div>
+      <div id="camNote"></div>
+
+      <div class="chartwrap">
+        <div class="legend">
+          <span><i style="background:var(--eng)"></i>Engagement</span>
+          <span><i style="background:var(--frust)"></i>Frustration</span>
+          <span><i style="background:var(--joy)"></i>Joy</span>
+          <span style="margin-left:auto;color:var(--faint)">markers = detected highlights</span>
+        </div>
+        <canvas id="chart"></canvas>
+      </div>
+    </div>
+
+    <!-- ================= AFTER (result) ================= -->
+    <section class="card after" id="after" hidden>
+      <h1 class="k">Last recording</h1>
+      <video id="afterVideo" controls playsinline></video>
+      <div class="arow">
+        <a class="lnk" id="dlBtn" download>↓ Download video</a>
+        <a class="lnk" id="surveyLink" hidden>Take the survey →</a>
+        <a class="lnk alt" id="reviewLink" hidden>Open in Review ↗</a>
+        <span class="savemsg" id="saveStatus"></span>
+      </div>
+    </section>
+  </section>
+</div>
+
+<script type="module">
+// PlayLens live studio — all client-side. Screen + face → one record canvas → MediaRecorder.
+// MediaPipe (face mesh + blendshapes) lifted from debug.html; WS client/helpers from mirror.html.
+import { FaceLandmarker, PoseLandmarker, GestureRecognizer, HandLandmarker, FilesetResolver }
+  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/vision_bundle.mjs";
+
+const $ = id => document.getElementById(id);
+
+// ---- canvases + offscreen source videos ----
+const recCanvas = $('rec'), ctx = recCanvas.getContext('2d');
+recCanvas.width = 1280; recCanvas.height = 720;           // fixed 720p backing store (DPR-independent)
+const chart = $('chart'), cx2 = chart.getContext('2d');
+const screenVideo = document.createElement('video'); screenVideo.muted = true; screenVideo.playsInline = true;
+const faceVideo   = document.createElement('video'); faceVideo.muted   = true; faceVideo.playsInline   = true;
+
+// ---- palette (canvas can't read CSS vars) ----
+const COL = { bg:'#07070c', card:'#0e0e16', eng:'#39d98a', frust:'#e0492f', joy:'#f2c14e', ring:'#23232e', dim:'#9a9ab0' };
+const KIND_COLOR = { frust_spike:'#e0492f', positive:'#39d98a', disengagement:'#4a90e2', verbal:'#f2a541', bookmark:'#ffffff' };
+
+// ---- state ----
+let state = 'idle';                                        // idle | ready | recording | stopped
+let displayStream = null, camStream = null;
+let audioCtx = null, audioDest = null, sysGain = null, micGain = null;
+let mediaRecorder = null, chunks = [], mimeType = '', ext = 'webm', lastBlob = null;
+let recording = false, recStart = 0, pausedMs = 0, recDuration = 0, startedAtISO = '', screenLabel = 'screen';
+const toggles = { facePip:true, faceMesh:false, bodyPose:false, affectBars:true, caption:true, sparkline:true, audioMic:true, audioSys:true };
+
+// affect + session data (stamped on the recording clock)
+let curAffect = { eng:0, frust:0, joy:0 }, tgtAffect = { eng:0, frust:0, joy:0 };
+let caption = { headline:'', transcript:'' };
+const samples = [], highlights = [], transcriptLog = [], seenMoments = new Set();
+let connected = false, wsRunning = false, wsMode = 'live';
+
+// MediaPipe
+let mp = null, faceLm = null, blendMap = {}, lastHead = null;
+let lastPoseLm = null, lastPosture = null, lastHands = [], lastGesture = 'none', lastHandCount = 0, mpFrame = 0;
+const sigSamples = []; let blinkState = false, blinkCount = 0, lastPost = 0;
+
+// ---- small helpers (clock, math) ----
+const recNow = () => performance.now() - recStart - pausedMs;
+const clamp = v => Math.max(0, Math.min(1, v || 0));
+const lerp = (a, b, t) => a + (b - a) * t;
+const g = (m, k) => m[k] || 0;
+const avg = (m, a, b) => ((m[a] || 0) + (m[b] || 0)) / 2;
+const fmtTime = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+const slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+function rr(c, x, y, w, h, r){ c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+
+// ---- MediaPipe signal fusion (lifted from debug.html) ----
+const FUSE = {
+  browDown:   m => avg(m,'browDownLeft','browDownRight'), browRaise: m => g(m,'browInnerUp'),
+  smile:      m => avg(m,'mouthSmileLeft','mouthSmileRight'), jawOpen: m => g(m,'jawOpen'),
+  eyeWide:    m => avg(m,'eyeWideLeft','eyeWideRight'), squint: m => avg(m,'eyeSquintLeft','eyeSquintRight'),
+  mouthPress: m => avg(m,'mouthPressLeft','mouthPressRight'), mouthFrown: m => avg(m,'mouthFrownLeft','mouthFrownRight'),
+  // Duchenne markers: cheek raise + eye crinkle separate genuine joy from a polite/mouth-only smile.
+  cheekRaise:   m => avg(m,'cheekSquintLeft','cheekSquintRight'),
+  genuineSmile: m => Math.min(avg(m,'mouthSmileLeft','mouthSmileRight'), avg(m,'cheekSquintLeft','cheekSquintRight')),
+};
+function headPose(d){
+  const m00=d[0],m10=d[1],m20=d[2],m11=d[5],r2d=r=>r*180/Math.PI, sy=Math.hypot(m00,m10);
+  if (sy>1e-6) return { pitch:r2d(Math.atan2(d[6],d[10])), yaw:r2d(Math.atan2(-m20,sy)), roll:r2d(Math.atan2(m10,m00)) };
+  return { pitch:r2d(Math.atan2(-d[9],m11)), yaw:r2d(Math.atan2(-m20,sy)), roll:0 };
+}
+// rough posture descriptor from pose landmarks (lifted from debug.html) — fed to Claude as corroboration
+function posture(lm){
+  const nose = lm[0], ls = lm[11], rs = lm[12], lw = lm[15], rw = lm[16], flags = [];
+  if (ls && rs && Math.abs(ls.y - rs.y) > 0.06) flags.push('leaning to one side');
+  const near = w => w && nose && Math.hypot(w.x - nose.x, w.y - nose.y) < 0.18;
+  if (near(lw) || near(rw)) flags.push('hand near face');
+  if (nose){ if (nose.y > 0.55) flags.push('low/slumped in frame'); else if (nose.y < 0.32) flags.push('upright, leaning in'); }
+  return flags.length ? flags.join('; ') : 'upright, centered';
+}
+// summarise the rolling ~3s window and POST to the server so Claude gets corroboration during the recording
+function postSignals(){
+  if (!sigSamples.length) return;
+  const face = {};
+  for (const name in FUSE){
+    let sum=0, peak=0, n=0;
+    for (const s of sigSamples){ if (!s.face) continue; const v = FUSE[name](s.face); sum+=v; peak=Math.max(peak,v); n++; }
+    if (n) face[name] = { mean:+(sum/n).toFixed(2), peak:+peak.toFixed(2) };
+  }
+  const head = lastHead ? { yaw:+lastHead.yaw.toFixed(0), pitch:+lastHead.pitch.toFixed(0), roll:+lastHead.roll.toFixed(0) } : null;
+  const payload = { face, head, blinks: blinkCount, body: lastPosture, hands: lastHandCount, gesture: lastGesture };
+  blinkCount = 0;
+  fetch('/debug/face_signals', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) }).catch(()=>{});
+}
+
+// ---- MediaPipe load (non-blocking: page works even if the CDN/model fails) ----
+async function loadMP(){
+  let fileset;
+  try{ fileset = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/wasm"); }
+  catch(e){ console.error('MediaPipe WASM load failed', e); disableMpToggles(); return; }
+  try{
+    const face = await FaceLandmarker.createFromOptions(fileset, {
+      baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task", delegate:"GPU" },
+      runningMode:"VIDEO", numFaces:1, outputFaceBlendshapes:true, outputFacialTransformationMatrixes:true,
+    });
+    mp = { face };
+  }catch(e){ console.error('FaceLandmarker load failed', e); disableMpToggles(); return; }
+  // body pose + hands/gesture are additive — face (mesh + signals) already works if these fail
+  try{
+    mp.pose = await PoseLandmarker.createFromOptions(fileset, {
+      baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate:"GPU" },
+      runningMode:"VIDEO", numPoses:1,
+    });
+    mp.gesture = await GestureRecognizer.createFromOptions(fileset, {
+      baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task", delegate:"GPU" },
+      runningMode:"VIDEO", numHands:2,
+    });
+  }catch(e){
+    console.warn('Pose/gesture unavailable (face still active)', e);
+    const t = $('tgBodyPose'); if (t){ t.checked = false; t.disabled = true; toggles.bodyPose = false; t.closest('.pill').title = 'Body pose unavailable (model failed to load).'; }
+  }
+}
+function disableMpToggles(){
+  for (const id of ['tgFaceMesh','tgBodyPose']){ const t = $(id); if (t){ t.checked = false; t.disabled = true; t.closest('.pill').title = 'MediaPipe unavailable (needs internet on first load).'; } }
+  toggles.faceMesh = false; toggles.bodyPose = false;
+}
+// run MediaPipe on the raw face video; cache landmarks for the compositor + feed Claude.
+// face every frame; pose on even frames, hands/gesture on odd (cost) — both always feed Claude.
+function runMP(){
+  const t = performance.now(); mpFrame++;
+  let fr; try{ fr = mp.face.detectForVideo(faceVideo, t); }catch(e){ return; }
+  faceLm = (fr.faceLandmarks && fr.faceLandmarks.length) ? fr.faceLandmarks[0] : null;
+  blendMap = {};
+  if (fr.faceBlendshapes && fr.faceBlendshapes.length) for (const c of fr.faceBlendshapes[0].categories) blendMap[c.categoryName] = c.score;
+  if (fr.facialTransformationMatrixes && fr.facialTransformationMatrixes.length) lastHead = headPose(fr.facialTransformationMatrixes[0].data);
+  const blink = avg(blendMap,'eyeBlinkLeft','eyeBlinkRight') > 0.5;
+  if (blink && !blinkState) blinkCount++; blinkState = blink;
+  if (mp.pose && mpFrame % 2 === 0){
+    try{ const pr = mp.pose.detectForVideo(faceVideo, t); if (pr.landmarks && pr.landmarks.length){ lastPoseLm = pr.landmarks[0]; lastPosture = posture(lastPoseLm); } }catch(e){}
+  } else if (mp.gesture){
+    try{
+      const gr = mp.gesture.recognizeForVideo(faceVideo, t);
+      lastHands = gr.landmarks || []; lastHandCount = lastHands.length; lastGesture = 'none';
+      if (gr.gestures && gr.gestures[0] && gr.gestures[0][0] && gr.gestures[0][0].categoryName !== 'None') lastGesture = gr.gestures[0][0].categoryName;
+    }catch(e){}
+  }
+  sigSamples.push({ t, face: blendMap }); while (sigSamples.length && t - sigSamples[0].t > 3000) sigSamples.shift();
+  if (t - lastPost > 1000){ lastPost = t; postSignals(); }
+}
+
+// ---- drawing (drawConn lifted from debug.html) ----
+function drawConn(c2, lm, conns, color, lw, W, H){
+  if (!conns) return;
+  c2.strokeStyle = color; c2.lineWidth = lw; c2.beginPath();
+  for (const c of conns){
+    const a = lm[c.start !== undefined ? c.start : c[0]], b = lm[c.end !== undefined ? c.end : c[1]];
+    if (!a || !b) continue;
+    c2.moveTo(a.x * W, a.y * H); c2.lineTo(b.x * W, b.y * H);
+  }
+  c2.stroke();
+}
+function drawFacePip(){
+  const W = recCanvas.width, H = recCanvas.height;
+  const m = 18, w = Math.round(W * 0.26), h = Math.round(w * 3 / 4), x = W - w - m, y = H - h - m;
+  ctx.save();
+  rr(ctx, x, y, w, h, 12); ctx.clip();
+  ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1);             // mirror (selfie) — face video + mesh share this space
+  ctx.drawImage(faceVideo, 0, 0, w, h);
+  if (toggles.faceMesh && faceLm){
+    drawConn(ctx, faceLm, FaceLandmarker.FACE_LANDMARKS_TESSELATION, 'rgba(57,217,138,0.18)', 1, w, h);
+    drawConn(ctx, faceLm, FaceLandmarker.FACE_LANDMARKS_FACE_OVAL, '#39d98a', 1.5, w, h);
+    drawConn(ctx, faceLm, FaceLandmarker.FACE_LANDMARKS_LEFT_EYE, '#f2c14e', 1.2, w, h);
+    drawConn(ctx, faceLm, FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE, '#f2c14e', 1.2, w, h);
+    drawConn(ctx, faceLm, FaceLandmarker.FACE_LANDMARKS_LIPS, '#e0492f', 1.5, w, h);
+  }
+  if (toggles.bodyPose && lastPoseLm){              // body skeleton (yellow) + hands (blue) — visible in the PiP
+    drawConn(ctx, lastPoseLm, PoseLandmarker.POSE_CONNECTIONS, 'rgba(242,193,78,0.85)', 2.5, w, h);
+    ctx.fillStyle = 'rgba(242,193,78,0.95)';
+    for (const p of lastPoseLm) { ctx.beginPath(); ctx.arc(p.x * w, p.y * h, 2.2, 0, 6.283); ctx.fill(); }
+    for (const hlm of lastHands){
+      drawConn(ctx, hlm, HandLandmarker.HAND_CONNECTIONS, 'rgba(96,181,255,0.85)', 2, w, h);
+      ctx.fillStyle = 'rgba(96,181,255,0.95)';
+      for (const p of hlm) { ctx.beginPath(); ctx.arc(p.x * w, p.y * h, 1.7, 0, 6.283); ctx.fill(); }
+    }
+  }
+  ctx.restore();
+  ctx.restore();
+  ctx.strokeStyle = COL.ring; ctx.lineWidth = 2; rr(ctx, x, y, w, h, 12); ctx.stroke();
+}
+function drawAffectBars(){
+  const x = 22, y = 60, w = 188, bh = 13, gap = 9, labW = 50;
+  const rows = [['ENG', curAffect.eng, COL.eng], ['FRUST', curAffect.frust, COL.frust], ['JOY', curAffect.joy, COL.joy]];
+  ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 5;
+  rows.forEach((r, i) => {
+    const by = y + i * (bh + gap), bx = x + labW, bw = w - labW;
+    ctx.fillStyle = '#fff'; ctx.font = '600 12px Inter,system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(r[0], x, by + bh / 2);
+    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(8,8,14,0.55)'; rr(ctx, bx, by, bw, bh, 6); ctx.fill();
+    ctx.fillStyle = r[2]; rr(ctx, bx, by, bw * clamp(r[1]), bh, 6); ctx.fill();
+    ctx.shadowBlur = 5; ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText(Math.round((r[1] || 0) * 100), bx + bw, by + bh / 2);
+  });
+  ctx.restore();
+}
+function wrapCanvas(t, x, y, maxW, lh){
+  if (!t) return;
+  const words = ('' + t).split(' '); let line = ''; const lines = [];
+  for (const w of words){ const test = line + w + ' '; if (ctx.measureText(test).width > maxW && line){ lines.push(line.trim()); line = w + ' '; } else line = test; }
+  lines.push(line.trim());
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lh));
+}
+function drawCaption(){
+  const W = recCanvas.width, H = recCanvas.height;
+  if (!caption.headline && !caption.transcript) return;
+  const grd = ctx.createLinearGradient(0, H - 150, 0, H);
+  grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,0.72)');
+  ctx.fillStyle = grd; ctx.fillRect(0, H - 150, W, 150);
+  ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  if (caption.headline){ ctx.fillStyle = '#fff'; ctx.font = '600 24px Inter,system-ui,sans-serif'; ctx.fillText(caption.headline, W / 2, H - 64); }
+  if (caption.transcript){ ctx.fillStyle = '#d2d2e0'; ctx.font = '400 18px Inter,system-ui,sans-serif'; wrapCanvas('“' + caption.transcript + '”', W / 2, H - 36, W * 0.72, 24); }
+  ctx.restore();
+}
+function drawSparkline(){
+  const W = recCanvas.width, w = Math.round(W * 0.28), h = 120, x = W - w - 22, y = 22, head = 24;
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,8,14,0.72)'; rr(ctx, x, y, w, h, 12); ctx.fill();
+  ctx.strokeStyle = COL.ring; ctx.lineWidth = 1.5; rr(ctx, x, y, w, h, 12); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = '700 11px Inter,system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('AFFECT · LAST 20s', x + 13, y + head / 2 + 1);
+  const gx = x + 12, gy = y + head, gw = w - 24, gh = h - head - 12;
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;                 // faint midline
+  ctx.beginPath(); ctx.moveTo(gx, gy + gh / 2); ctx.lineTo(gx + gw, gy + gh / 2); ctx.stroke();
+  const now = recording ? recNow() : recDuration, t0 = Math.max(0, now - 20000), pts = samples.filter(s => s.t >= t0);
+  if (pts.length >= 2){
+    const span = (now - t0) || 1, xOf = t => gx + ((t - t0) / span) * gw;
+    for (const [k, c] of [['eng', COL.eng], ['frust', COL.frust], ['joy', COL.joy]]){
+      ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath();
+      pts.forEach((s, i) => { const X = xOf(s.t), Y = gy + gh * (1 - clamp(s[k])); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = COL.dim; ctx.font = '500 11px Inter,system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('gathering…', gx + gw / 2, gy + gh / 2);
+  }
+  ctx.restore();
+}
+function drawRecBadge(){
+  ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 5;
+  ctx.fillStyle = '#e0492f'; ctx.beginPath(); ctx.arc(31, 31, 7, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = '600 15px Inter,system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('REC  ' + fmtTime(recNow()), 45, 32); ctx.restore();
+}
+
+// ---- compositor: one rAF loop, draws the preview == the recorded frame ----
+let looping = false, lastFaceT = -1;
+function loop(){
+  const W = recCanvas.width, H = recCanvas.height;
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
+  const sw = screenVideo.videoWidth, sh = screenVideo.videoHeight;
+  if (sw && sh){ const sc = Math.min(W / sw, H / sh), dw = sw * sc, dh = sh * sc; ctx.drawImage(screenVideo, (W - dw) / 2, (H - dh) / 2, dw, dh); }
+  if (mp && camStream && faceVideo.readyState >= 2 && faceVideo.currentTime !== lastFaceT){ lastFaceT = faceVideo.currentTime; runMP(); }
+  if (toggles.facePip && camStream && faceVideo.readyState >= 2) drawFacePip();
+  curAffect.eng = lerp(curAffect.eng, tgtAffect.eng, 0.15);
+  curAffect.frust = lerp(curAffect.frust, tgtAffect.frust, 0.15);
+  curAffect.joy = lerp(curAffect.joy, tgtAffect.joy, 0.15);
+  if (toggles.sparkline) drawSparkline();
+  if (toggles.affectBars) drawAffectBars();
+  if (toggles.caption) drawCaption();
+  if (recording){ recDuration = recNow(); drawRecBadge(); }
+  requestAnimationFrame(loop);
+}
+function startLoop(){ if (!looping){ looping = true; loop(); } }
+
+// ---- the time-series chart (separate DOM canvas; studio-only, not in the video) ----
+function sizeChart(){
+  const r = chart.getBoundingClientRect();
+  const w = Math.max(320, Math.round(r.width * devicePixelRatio)), h = Math.round(170 * devicePixelRatio);
+  if (chart.width !== w || chart.height !== h){ chart.width = w; chart.height = h; }  // resizing clears the canvas — only when it actually changed
+}
+function drawChart(){
+  sizeChart();                                    // #studio starts hidden (0-width at load) → re-sync the backing store once it's visible
+  const W = chart.width, H = chart.height, P = 6 * devicePixelRatio, dpr = devicePixelRatio;
+  cx2.fillStyle = '#0b0b13'; cx2.fillRect(0, 0, W, H);
+  cx2.strokeStyle = '#161620'; cx2.lineWidth = 1;
+  for (let i = 0; i <= 4; i++){ const y = P + (H - 2 * P) * i / 4; cx2.beginPath(); cx2.moveTo(0, y); cx2.lineTo(W, y); cx2.stroke(); }
+  if (!samples.length){
+    cx2.fillStyle = '#6b6b80'; cx2.font = (13 * dpr) + 'px Inter,system-ui,sans-serif'; cx2.textAlign = 'center'; cx2.textBaseline = 'middle';
+    cx2.fillText('Engagement · frustration · joy plot here as you record', W / 2, H / 2); return;
+  }
+  const dur = Math.max(1, recDuration || samples[samples.length - 1].t), xOf = t => (t / dur) * W, yOf = v => P + (H - 2 * P) * (1 - clamp(v));
+  for (const h of highlights){
+    const x = xOf(h.t);
+    cx2.strokeStyle = 'rgba(255,255,255,0.10)'; cx2.lineWidth = 1; cx2.beginPath(); cx2.moveTo(x, 0); cx2.lineTo(x, H); cx2.stroke();
+    cx2.fillStyle = KIND_COLOR[h.kind] || '#aaa'; cx2.beginPath(); cx2.arc(x, 9 * dpr, 4 * dpr, 0, 6.283); cx2.fill();
+  }
+  for (const [k, c] of [['eng', COL.eng], ['frust', COL.frust], ['joy', COL.joy]]){
+    cx2.strokeStyle = c; cx2.lineWidth = 2 * dpr; cx2.beginPath();
+    samples.forEach((s, i) => { const x = xOf(s.t), y = yOf(s[k]); i ? cx2.lineTo(x, y) : cx2.moveTo(x, y); });
+    cx2.stroke();
+  }
+}
+sizeChart(); drawChart();
+setInterval(drawChart, 200);
+window.addEventListener('resize', () => { sizeChart(); drawChart(); });
+
+// ---- WebSocket (lifted from mirror.html; stamped to the recording clock) ----
+function setBadge(txt){
+  const b = $('badge');
+  if (txt){ b.textContent = txt; b.className = ''; return; }
+  if (!connected){ b.textContent = 'connecting…'; b.className = ''; return; }
+  if (wsMode === 'mock'){ b.textContent = 'mock feed'; b.className = ''; return; }
+  b.textContent = wsRunning ? 'brain · running' : 'brain · paused';
+  b.className = wsRunning ? 'run' : 'pause';
+}
+function connectWS(){
+  let ws; try{ ws = new WebSocket('ws://' + location.host + '/ws'); }catch(e){ setTimeout(connectWS, 1000); return; }
+  ws.onopen = () => { connected = true; setBadge(); };
+  ws.onclose = () => { connected = false; setBadge(); setTimeout(connectWS, 1000); };
+  ws.onmessage = e => {
+    let m; try{ m = JSON.parse(e.data); }catch{ return; }
+    if (m.type === 'affect'){
+      tgtAffect = { eng: m.eng, frust: m.frust, joy: m.joy };
+      if (recording){
+        // capture the feature vector for the training flywheel: the server-sent `feat`
+        // (the corroboration the model scored on) plus our higher-fidelity live blendshapes
+        const feat = Object.assign({}, m.feat || null,
+          { blend_live: Object.keys(blendMap).length ? { ...blendMap } : null });
+        samples.push({ t: recNow(), eng: m.eng, frust: m.frust, joy: m.joy, feat });
+      }
+    } else if (m.type === 'moment'){
+      if (seenMoments.has(m.id)) return;                  // reconnect replays history — dedupe by id
+      seenMoments.add(m.id); caption.headline = m.headline;
+      if (recording) highlights.push({ t: recNow(), id: m.id, kind: m.kind, headline: m.headline, transcript: m.transcript, category: m.category });
+    } else if (m.type === 'transcript'){
+      caption.transcript = m.text;
+      if (recording) transcriptLog.push({ t: recNow(), text: m.text });
+    } else if (m.type === 'control'){ wsRunning = m.running; setBadge(); }
+    else if (m.type === 'status'){ wsMode = m.mode; setBadge(); }
+  };
+}
+
+// ---- sources ----
+async function acquire(){
+  $('setupMsg').textContent = 'Requesting screen + camera…';
+  try{
+    displayStream = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 30, max: 30 } },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+  }catch(e){ $('setupMsg').textContent = 'Screen share was cancelled or blocked — click “Share screen + camera” to retry.'; return; }
+  const dvt = displayStream.getVideoTracks()[0];
+  screenLabel = (dvt && dvt.label) || 'screen';
+  if (dvt) dvt.addEventListener('ended', onShareEnded);
+  screenVideo.srcObject = displayStream; try{ await screenVideo.play(); }catch{}
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    faceVideo.srcObject = camStream; try{ await faceVideo.play(); }catch{}
+  }catch(e){
+    camStream = null;
+    for (const id of ['tgFacePip', 'tgFaceMesh']){ const t = $(id); t.checked = false; t.disabled = true; }
+    toggles.facePip = false; toggles.faceMesh = false;
+    $('camNote').textContent = 'Camera unavailable — recording the screen only.';
+  }
+  buildAudio();
+  $('setupMsg').textContent = '';
+  state = 'ready'; updateUI(); setBadge(); startLoop();
+}
+function buildAudio(){
+  try{
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioDest = audioCtx.createMediaStreamDestination();
+    const da = displayStream.getAudioTracks();
+    if (da.length){ const s = audioCtx.createMediaStreamSource(new MediaStream([da[0]])); sysGain = audioCtx.createGain(); sysGain.gain.value = toggles.audioSys ? 1 : 0; s.connect(sysGain).connect(audioDest); }
+    else { toggles.audioSys = false; const t = $('tgAudioSys'); t.checked = false; t.disabled = true; t.closest('.pill').title = 'This screen share has no audio. Share a Chrome tab with “Share tab audio” to capture content sound.'; }
+    const ma = camStream ? camStream.getAudioTracks() : [];
+    if (ma.length){ const s = audioCtx.createMediaStreamSource(new MediaStream([ma[0]])); micGain = audioCtx.createGain(); micGain.gain.value = toggles.audioMic ? 1 : 0; s.connect(micGain).connect(audioDest); }
+    else { toggles.audioMic = false; const t = $('tgAudioMic'); t.checked = false; t.disabled = true; }
+  }catch(e){ console.error('audio graph failed', e); audioDest = null; }
+}
+function cleanupStreams(){
+  [displayStream, camStream].forEach(s => s && s.getTracks().forEach(t => t.stop()));
+  displayStream = camStream = null;
+  if (audioCtx){ try{ audioCtx.close(); }catch{} audioCtx = null; }
+  sysGain = micGain = audioDest = null;
+}
+function onShareEnded(){
+  if (recording) stopRecording();
+  cleanupStreams(); state = 'idle'; updateUI(); setBadge();
+  $('setupMsg').textContent = 'Screen share ended — your recording was saved. Click “Share screen + camera” to start again.';
+}
+
+// ---- record / stop / save ----
+function pickMime(){
+  if (!window.MediaRecorder) return '';
+  const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return c.find(t => { try{ return MediaRecorder.isTypeSupported(t); }catch{ return false; } }) || '';
+}
+function startRecording(){
+  mimeType = pickMime();
+  if (!mimeType){ $('camNote').textContent = 'This browser can’t record video (MediaRecorder unsupported).'; return; }
+  ext = mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  const cs = recCanvas.captureStream(30), tracks = [cs.getVideoTracks()[0]];
+  if (audioDest && audioDest.stream.getAudioTracks().length) tracks.push(audioDest.stream.getAudioTracks()[0]);
+  chunks = [];
+  try{ mediaRecorder = new MediaRecorder(new MediaStream(tracks), { mimeType, videoBitsPerSecond: 6_000_000 }); }
+  catch(e){ $('camNote').textContent = 'Could not start the recorder: ' + e.message; return; }
+  mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mediaRecorder.onstop = onRecStop;
+  samples.length = 0; highlights.length = 0; transcriptLog.length = 0; caption = { headline: '', transcript: '' };
+  startedAtISO = new Date().toISOString(); recStart = performance.now(); pausedMs = 0; recDuration = 0; recording = true;
+  $('after').hidden = true; $('camNote').textContent = '';
+  mediaRecorder.start(1000);                                // 1s timeslice bounds peak memory
+  fetch('/control/start', { method: 'POST' }).catch(() => {});   // wake the affect brain for this session
+  state = 'recording'; updateUI();
+}
+function stopRecording(){
+  if (!recording) return;
+  recording = false; recDuration = recNow();
+  try{ mediaRecorder.stop(); }catch(e){}
+  fetch('/control/stop', { method: 'POST' }).catch(() => {});
+}
+function onRecStop(){
+  if (!chunks.length){ state = 'ready'; updateUI(); return; }
+  lastBlob = new Blob(chunks, { type: mimeType.split(';')[0] });
+  const url = URL.createObjectURL(lastBlob);
+  $('afterVideo').src = url;
+  const dl = $('dlBtn'); dl.href = url; dl.download = (slug($('sessName').value) || 'playlens-session') + '.' + ext;
+  $('after').hidden = false; state = 'stopped'; updateUI();
+  saveSession();
+}
+async function saveSession(){
+  const meta = { name: $('sessName').value || 'Untitled session', domain: $('sessDomain').value || '',
+    started_at: startedAtISO, duration_ms: Math.round(recDuration), screen_label: screenLabel,
+    audio: { mic: toggles.audioMic, content: toggles.audioSys } };
+  const ss = $('saveStatus'); ss.textContent = 'Saving session to server…'; ss.className = 'savemsg';
+  $('reviewLink').hidden = true; $('surveyLink').hidden = true;
+  // serialize the recording-clock `t` (ms) to an explicit `t_ms` for the stored schema
+  const payload = {
+    meta,
+    samples: samples.map(s => ({ t_ms: Math.round(s.t), eng: s.eng, frust: s.frust, joy: s.joy, feat: s.feat || null })),
+    highlights: highlights.map(h => ({ t_ms: Math.round(h.t), kind: h.kind, headline: h.headline, transcript: h.transcript, category: h.category })),
+    transcript: transcriptLog.map(x => ({ t_ms: Math.round(x.t), text: x.text })),
+  };
+  try{
+    const r = await fetch('/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload) });
+    if (!r.ok) throw new Error('create HTTP ' + r.status);
+    const { id } = await r.json();
+    const fd = new FormData(); fd.append('file', lastBlob, 'video.' + ext);
+    const r2 = await fetch('/sessions/' + id + '/video', { method: 'POST', body: fd });
+    if (!r2.ok) throw new Error('upload HTTP ' + r2.status);
+    ss.textContent = 'Saved ✓'; ss.className = 'savemsg ok';
+    const rl = $('reviewLink'); rl.href = '/review?id=' + encodeURIComponent(id); rl.hidden = false;
+    const sv = $('sessSurvey').value;          // attached survey → prompt the player to take it now
+    if (sv){ const sl = $('surveyLink'); sl.href = '/survey/take?id=' + encodeURIComponent(sv) + '&session=' + encodeURIComponent(id); sl.hidden = false; }
+  }catch(e){
+    ss.textContent = 'Couldn’t save to server (' + e.message + ') — your download still works.';
+    ss.className = 'savemsg err';
+  }
+}
+
+// ---- UI wiring ----
+function updateUI(){
+  $('setup').hidden = state !== 'idle';
+  $('studio').hidden = state === 'idle';
+  $('recordBtn').disabled = !(state === 'ready' || state === 'stopped');
+  $('stopBtn').disabled = state !== 'recording';
+  $('recordBtn').textContent = state === 'stopped' ? '⏺ Record again' : '⏺ Record';
+}
+function bindToggle(id, key){
+  const el = $(id); el.checked = toggles[key];
+  el.onchange = () => {
+    toggles[key] = el.checked;
+    if (key === 'audioSys' && sysGain) sysGain.gain.setTargetAtTime(el.checked ? 1 : 0, audioCtx.currentTime, 0.02);
+    if (key === 'audioMic' && micGain) micGain.gain.setTargetAtTime(el.checked ? 1 : 0, audioCtx.currentTime, 0.02);
+  };
+}
+[['tgFacePip','facePip'],['tgFaceMesh','faceMesh'],['tgBodyPose','bodyPose'],['tgAffectBars','affectBars'],['tgCaption','caption'],
+ ['tgSparkline','sparkline'],['tgAudioMic','audioMic'],['tgAudioSys','audioSys']].forEach(([id,k]) => bindToggle(id, k));
+$('shareBtn').onclick = acquire;
+$('recordBtn').onclick = startRecording;
+$('stopBtn').onclick = stopRecording;
+
+// Capture the player's relaxed face as a per-player baseline for Claude's affect scoring.
+$('calibrateBtn').onclick = async () => {
+  const btn = $('calibrateBtn'), label = btn.textContent;
+  btn.disabled = true; btn.textContent = '🎯 Capturing…';
+  try{
+    const r = await (await fetch('/control/calibrate', { method:'POST' })).json();
+    btn.textContent = r.ok ? '🎯 Neutral set ✓' : '🎯 ' + (r.reason || 'failed');
+  }catch(e){ btn.textContent = '🎯 calibrate offline'; }
+  setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2200);
+};
+
+// populate the "Attach survey" picker from saved surveys (optional; empty if none/offline)
+async function loadSurveyOptions(){
+  try{
+    const list = (await (await fetch('/surveys')).json()).surveys || [];
+    const sel = $('sessSurvey');
+    for (const s of list){ const o = document.createElement('option'); o.value = s.id; o.textContent = s.title || '(untitled survey)'; sel.appendChild(o); }
+  }catch(e){}
+}
+
+updateUI();
+connectWS();
+loadMP();
+loadSurveyOptions();
+// reflect server mode/run-state immediately (the WS snapshot doesn't carry the status message)
+fetch('/debug/state.json').then(r => r.json()).then(d => { wsMode = d.mode || wsMode; wsRunning = !!d.running; setBadge(); }).catch(() => {});
+</script>
+</body>
+</html>

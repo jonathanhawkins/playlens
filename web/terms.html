@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayLens — Terms of Service</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#07070c; --card:#0e0e16; --ring:#23232e; --eng:#39d98a; --frust:#e0492f; --joy:#f2c14e;
+    --text:#e8e8f0; --dim:#9a9ab0; --line:#1c1c28; --faint:#6b6b80; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.65 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  a{color:inherit}
+  header{position:sticky;top:0;z-index:10;height:54px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;background:rgba(13,13,22,.72);border-bottom:1px solid var(--line);backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px)}
+  header .brand{display:flex;align-items:baseline;gap:13px;min-width:0}
+  header .home{text-decoration:none;display:inline-flex;align-items:baseline}
+  header .mark{font-weight:700;letter-spacing:.24em;font-size:16px;color:var(--text);transition:color .2s}
+  header .home:hover .mark{color:#fff}
+  header .sub{font-size:12px;color:var(--faint)}
+  header .right{display:flex;align-items:center;gap:12px}
+  a.nav{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-decoration:none;transition:color .2s}
+  a.nav:hover{color:var(--text)}
+  a.cta{font-size:13px;font-weight:600;letter-spacing:.03em;text-decoration:none;padding:8px 16px;border-radius:999px;
+    border:1px solid #2a6b4a;background:#112a1e;color:var(--eng);transition:filter .2s}
+  a.cta:hover{filter:brightness(1.18)}
+  :focus-visible{outline:2px solid var(--eng);outline-offset:2px;border-radius:6px}
+  @media (max-width:620px){ header .sub{display:none} header .right a.nav{display:none} }
+
+  .legal{max-width:720px;margin:0 auto;padding:54px 24px 80px}
+  .legal .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .legal h1{font-size:34px;letter-spacing:-.02em;margin:13px 0 4px;font-weight:700}
+  .legal .updated{color:var(--faint);font-size:13px;margin:0}
+  .legal .intro{color:var(--dim);font-size:16px;margin:20px 0 4px}
+  .legal h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--text);margin:34px 0 11px;font-weight:600}
+  .legal p{color:var(--dim);margin:0 0 12px}
+  .legal ul{color:var(--dim);margin:0 0 12px;padding-left:20px}
+  .legal li{margin:0 0 7px}
+  .legal b{color:var(--text);font-weight:600}
+  .legal a{color:var(--eng);text-decoration:none}
+  .legal a:hover{text-decoration:underline}
+
+  footer{border-top:1px solid var(--line);max-width:720px;margin:0 auto;padding:26px 24px 60px;color:var(--faint);
+    font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  footer .flinks{display:flex;gap:22px}
+  footer a{color:var(--dim);text-decoration:none} footer a:hover{color:var(--text)}
+</style>
+</head>
+<body>
+<script src="/nav.js" data-sub="Terms of Service"></script>
+
+<main class="legal">
+  <div class="eyebrow">PlayLens</div>
+  <h1>Terms of Service</h1>
+  <p class="updated">Last updated May 27, 2026</p>
+  <p class="intro">These terms govern your use of PlayLens. By using PlayLens, you agree to them.</p>
+
+  <h2>The service</h2>
+  <p>PlayLens is a tool for capturing and analyzing audience response — engagement, frustration, and joy — from a webcam, microphone, and optional screen capture. It is provided as-is and may change over time.</p>
+
+  <h2>Your responsibilities</h2>
+  <ul>
+    <li>Use PlayLens lawfully and only for purposes you are authorized to pursue.</li>
+    <li><b>Get consent</b> from anyone you record, and comply with the privacy, biometric, and recording laws that apply to you.</li>
+    <li>Keep your own credentials and API keys secure.</li>
+  </ul>
+
+  <h2>Acceptable use</h2>
+  <p>Do not use PlayLens to record or monitor people without their knowledge, to harass or harm anyone, to make consequential decisions about individuals without human review, or in any way that violates applicable law.</p>
+
+  <h2>Affect estimates are inferences</h2>
+  <p>Engagement, frustration, and joy scores are machine estimates and can be wrong. Do not treat them as definitive measures of any person's emotional state, or as a sole basis for high-stakes decisions.</p>
+
+  <h2>Third-party services</h2>
+  <p>PlayLens relies on third-party services, including the Anthropic Claude API, each governed by its own terms. Your use of those services through PlayLens is subject to their terms.</p>
+
+  <h2>No warranty</h2>
+  <p>PlayLens is provided "as is" and "as available," without warranties of any kind, express or implied.</p>
+
+  <h2>Limitation of liability</h2>
+  <p>To the maximum extent permitted by law, the makers of PlayLens are not liable for any indirect, incidental, special, or consequential damages arising out of your use of it.</p>
+
+  <h2>Changes</h2>
+  <p>We may revise these terms; continued use after an update means you accept the revised terms.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about these terms? Contact the team that operates this PlayLens deployment.</p>
+</main>
+
+<footer>
+  <span>© 2026 PlayLens</span>
+  <nav class="flinks" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+</footer>
+</body>
+</html>
